@@ -149,6 +149,71 @@
     </div>
   </div>
 
+  <!-- Bulk Catalog Picker Modal -->
+  <div id="catalog-picker-modal" class="no-print hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-4xl w-full max-h-[88vh] flex flex-col border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="catalog-modal-title" class="text-base font-bold">คลังรายการก่อสร้างมาตรฐานตามหมวดค่า K (อ้างอิงไฟล์ demo ค่า k)</h3>
+          <p id="catalog-modal-subtitle" class="text-xs text-slate-300">เลือกรายการก่อสร้างพร้อมหน่วยมาตรฐานตามหมวดค่า K เพื่อเพิ่มลงในตาราง BOQ ทันที</p>
+        </div>
+        <button type="button" onclick="closeCatalogModal()" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold flex items-center justify-center">✕</button>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-b border-slate-200 grid grid-cols-1 sm:grid-cols-12 gap-3 text-xs">
+        <div class="sm:col-span-5">
+          <label class="block font-bold text-slate-700 mb-1">กรองตามหมวดค่า K</label>
+          <select id="catalog-filter-cat" onchange="renderCatalogModalList()" class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white font-semibold text-slate-800 outline-none">
+            <option value="ALL">ทุกหมวดค่า K (ทั้งหมด)</option>
+            <option value="K.2.1">2.1 หมวดงานดิน</option>
+            <option value="K.2.2">2.2 หมวดงานหินเรียง</option>
+            <option value="K.2.3">2.3 หมวดงานเจาะระเบิดหิน</option>
+            <option value="K.3.1">3.1 หมวดงานผิวทาง PRIME COAT, TACK COAT, SEAL COAT</option>
+            <option value="K.3.2">3.2 หมวดงานผิว SURFACE TREATMENTS, SLURRY SEAL</option>
+            <option value="K.3.3">3.3 หมวดงานผิว ASPHALTIC CONCRETE, PENETRATION MACADAM</option>
+            <option value="K.3.4">3.4 หมวดงานผิวบนถนนคอนกรีตเสริมเหล็ก</option>
+            <option value="K.3.5">3.5 หมวดงานท่อระบายน้ำคอนกรีตเสริมเหล็กและงานบ่อพัก</option>
+            <option value="K.3.6">3.6 หมวดงานโครงสร้างคอนกรีตเสริมเหล็กและงานเขื่อนกันตลิ่ง</option>
+            <option value="K.3.7">3.7 หมวดงานโครงสร้างเหล็ก</option>
+            <option value="K.4.5">4.5 หมวดงานชลประทานคอนกรีตไม่รวมเหล็กและงานคอนกรีตดาดคลอง</option>
+            <option value="NON_K">งานที่ไม่สามารถปรับราคาได้</option>
+          </select>
+        </div>
+        <div class="sm:col-span-7">
+          <label class="block font-bold text-slate-700 mb-1">ค้นหาชื่อรายการก่อสร้าง หรือ หน่วย</label>
+          <input type="text" id="catalog-search-input" oninput="renderCatalogModalList()" placeholder="พิมพ์คำค้นหา เช่น EARTH EXCAVATION, R.C.PIPE, ASPHALT, SQ.M., กล่อง..." class="w-full px-3 py-2 rounded-xl border border-slate-300 bg-white outline-none focus:ring-2 focus:ring-blue-500" />
+        </div>
+        <div id="catalog-bulk-controls" class="sm:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-1">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="toggleSelectAllVisibleCatalog(true)" class="px-3 py-1.5 rounded-lg bg-blue-100 hover:bg-blue-200 text-blue-900 font-bold">เลือกทั้งหมดที่แสดง</button>
+            <button type="button" onclick="toggleSelectAllVisibleCatalog(false)" class="px-3 py-1.5 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 font-semibold">ล้างการเลือก</button>
+          </div>
+          <div id="catalog-selected-count" class="font-bold text-blue-900">เลือกแล้ว 0 รายการ</div>
+        </div>
+      </div>
+
+      <div class="flex-1 overflow-y-auto p-4">
+        <table class="w-full text-xs border-collapse">
+          <thead>
+            <tr class="bg-slate-100 text-slate-700 font-bold sticky top-0">
+              <th id="catalog-th-check" class="p-2 border border-slate-200 w-10 text-center">เลือก</th>
+              <th class="p-2 border border-slate-200 w-24 text-center">หมวดค่า K</th>
+              <th class="p-2 border border-slate-200 text-left">ชื่อรายการก่อสร้างมาตรฐาน</th>
+              <th class="p-2 border border-slate-200 w-24 text-center">หน่วย</th>
+              <th id="catalog-th-action" class="p-2 border border-slate-200 w-24 text-center">เลือกใช้</th>
+            </tr>
+          </thead>
+          <tbody id="catalog-modal-tbody" class="divide-y divide-slate-200"></tbody>
+        </table>
+      </div>
+
+      <div class="p-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-2">
+        <button type="button" onclick="closeCatalogModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-xs font-semibold hover:bg-slate-100">ปิดหน้าต่าง</button>
+        <button type="button" id="catalog-confirm-bulk-btn" onclick="confirmBulkCatalogAdd()" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">+ เพิ่มรายการที่เลือกลง BOQ</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Top Navigation Header -->
   <header class="no-print bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white shadow-lg border-b border-blue-800/50">
     <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
@@ -546,8 +611,11 @@
             <p class="text-xs text-slate-500">คำนวณค่างานตามเงื่อนไข Overrun (ข้อ ๔.๑, ๔.๒) และ Underrun (ข้อ ๔.๓) อัตโนมัติ พร้อมช่องแก้ไขจำนวนเงินงวดนี้ได้เองทุกบรรทัด</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button onclick="openBulkCatalogModal('ALL')" class="px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
+              <span>📋 เลือกเพิ่มหลายรายการจากคลังมาตรฐาน (ตามหมวดค่า K)</span>
+            </button>
             <button onclick="openAddBOQModal()" class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold shadow-sm transition flex items-center gap-1.5">
-              <span>+ เพิ่มหมวดงาน / เพิ่มรายการ BOQ</span>
+              <span>+ เพิ่มรายการ BOQ ทีละรายการ</span>
             </button>
           </div>
         </div>
@@ -595,15 +663,15 @@
         </div>
 
         <!-- Inline Quick Add BOQ Item & Category Form -->
-        <div id="quick-add-boq-panel" class="hidden mb-6 bg-blue-50/80 border border-blue-200 rounded-2xl p-4">
+        <div id="quick-add-boq-panel" class="hidden mb-6 bg-blue-50/90 border border-blue-200 rounded-2xl p-4 shadow-xs">
           <div class="flex items-center justify-between mb-3">
-            <h3 class="text-sm font-bold text-blue-950">+ เพิ่มรายการ BOQ ใหม่ (ระบบจะจัดเข้าหมวดและเรียงลำดับ K.2.1 - K.4.5 ให้อัตโนมัติ)</h3>
+            <h3 class="text-sm font-bold text-blue-950">+ เพิ่มรายการ BOQ ใหม่ (เลือกรายการมาตรฐานตามหมวดค่า K เพื่อดึงชื่อและหน่วยอัตโนมัติ หรือพิมพ์เพิ่มเองได้)</h3>
             <button type="button" onclick="closeAddBOQModal()" class="text-xs text-slate-500 hover:text-slate-800 font-semibold">✕ ปิด</button>
           </div>
           <form onsubmit="submitNewBOQEntry(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 text-xs">
             <div class="lg:col-span-4">
-              <label class="block font-bold text-slate-700 mb-1">เลือกหมวดงาน (เรียงลำดับ K2.1 - K4.5)</label>
-              <select id="new-boq-cat" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white font-semibold text-slate-800">
+              <label class="block font-bold text-slate-700 mb-1">1. เลือกหมวดงาน (เรียงลำดับ K.2.1 - K.4.5)</label>
+              <select id="new-boq-cat" onchange="onNewBoqCategoryChange()" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white font-semibold text-slate-800">
                 <option value="K.2.1">2.1 หมวดงานดิน</option>
                 <option value="K.2.2">2.2 หมวดงานหินเรียง</option>
                 <option value="K.2.3">2.3 หมวดงานเจาะระเบิดหิน</option>
@@ -618,29 +686,62 @@
                 <option value="NON_K">งานที่ไม่สามารถปรับราคาได้ (ต่อท้ายสุด)</option>
               </select>
             </div>
-            <div class="lg:col-span-4">
-              <label class="block font-bold text-slate-700 mb-1">ชื่อรายการก่อสร้าง</label>
-              <input type="text" id="new-boq-name" required placeholder="เช่น EARTH EXCAVATION" class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white" />
+            <div class="lg:col-span-8">
+              <label class="block font-bold text-emerald-900 mb-1">2. เลือกจากคลังรายการมาตรฐานในหมวดนี้ (เติมชื่อและหน่วยให้อัตโนมัติ)</label>
+              <select id="new-boq-preset-select" onchange="onNewBoqPresetSelect(this.value)" class="w-full px-3 py-2 rounded-xl border border-emerald-400 bg-emerald-50/70 font-semibold text-emerald-950 outline-none">
+                <option value="">-- เลือกรายการมาตรฐานตามหมวดค่า K --</option>
+              </select>
             </div>
-            <div class="lg:col-span-1">
-              <label class="block font-bold text-slate-700 mb-1">หน่วย</label>
-              <input type="text" id="new-boq-unit" required value="CU.M." class="w-full px-2.5 py-2 rounded-xl border border-blue-300 bg-white text-center" />
+            <div class="lg:col-span-6">
+              <label class="block font-bold text-slate-700 mb-1">3. ชื่อรายการก่อสร้าง (พิมพ์ค้นหาจากคลัง หรือแก้ไข/พิมพ์เพิ่มเองได้)</label>
+              <input type="text" id="new-boq-name" list="new-boq-datalist" oninput="onNewBoqNameInput(this.value)" required placeholder="เลือกจากด้านบน หรือพิมพ์ชื่อรายการก่อสร้าง..." class="w-full px-3 py-2 rounded-xl border border-blue-300 bg-white font-medium" />
+              <datalist id="new-boq-datalist"></datalist>
+            </div>
+            <div class="lg:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">หน่วย (ตรงตามหมวด)</label>
+              <input type="text" id="new-boq-unit" list="standard-units-datalist" required value="SQ.M." class="w-full px-2.5 py-2 rounded-xl border border-blue-300 bg-white text-center font-bold text-blue-950" />
+              <datalist id="standard-units-datalist">
+                <option value="SQ.M."></option>
+                <option value="CU.M."></option>
+                <option value="M."></option>
+                <option value="EACH."></option>
+                <option value="TON"></option>
+                <option value="LS."></option>
+                <option value="P.S."></option>
+                <option value="SET."></option>
+                <option value="กล่อง"></option>
+                <option value="หลัก"></option>
+                <option value="ชุด"></option>
+                <option value="แห่ง"></option>
+                <option value="ต้น"></option>
+                <option value="ตร.ม."></option>
+                <option value="ปี"></option>
+                <option value="ถุง"></option>
+                <option value="หลัง"></option>
+                <option value="ลบ.ม."></option>
+              </datalist>
             </div>
             <div class="lg:col-span-1">
               <label class="block font-bold text-slate-700 mb-1">ปริมาณสัญญา</label>
-              <input type="number" step="0.01" id="new-boq-qty-contract" required value="0" class="w-full px-2.5 py-2 rounded-xl border border-blue-300 bg-white text-right" />
+              <input type="number" step="0.01" id="new-boq-qty-contract" required value="0" class="w-full px-2 py-2 rounded-xl border border-blue-300 bg-white text-right" />
             </div>
-            <div class="lg:col-span-1">
-              <label class="block font-bold text-slate-700 mb-1">ราคา/หน่วย</label>
+            <div class="lg:col-span-2">
+              <label class="block font-bold text-slate-700 mb-1">ราคา/หน่วย (บาท)</label>
               <input type="number" step="0.01" id="new-boq-price" required value="0" class="w-full px-2.5 py-2 rounded-xl border border-blue-300 bg-white text-right" />
             </div>
             <div class="lg:col-span-1">
               <label class="block font-bold text-slate-700 mb-1">ส่งมอบครั้งนี้</label>
-              <input type="number" step="0.001" id="new-boq-qty-deliv" required value="0" class="w-full px-2.5 py-2 rounded-xl border border-blue-300 bg-white text-right" />
+              <input type="number" step="0.001" id="new-boq-qty-deliv" required value="0" class="w-full px-2 py-2 rounded-xl border border-blue-300 bg-white text-right" />
             </div>
-            <div class="sm:col-span-2 lg:col-span-12 flex justify-end gap-2 pt-1">
-              <button type="button" onclick="closeAddBOQModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold">ยกเลิก</button>
-              <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-sm">บันทึกรายการและจัดเรียงลำดับ</button>
+            <div class="sm:col-span-2 lg:col-span-12 flex flex-wrap items-center justify-between gap-2 pt-1">
+              <label class="inline-flex items-center gap-1.5 text-slate-700 font-medium cursor-pointer">
+                <input type="checkbox" id="new-boq-save-catalog" checked class="rounded text-blue-600" />
+                <span>บันทึกชื่อรายการและหน่วยนี้เข้าคลังมาตรฐานของหมวดอัตโนมัติ (หากเป็นรายการใหม่)</span>
+              </label>
+              <div class="flex items-center gap-2">
+                <button type="button" onclick="closeAddBOQModal()" class="px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 font-semibold">ยกเลิก</button>
+                <button type="submit" class="px-5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white font-bold shadow-sm">บันทึกรายการและจัดเรียงลำดับ</button>
+              </div>
             </div>
           </form>
         </div>
@@ -759,9 +860,9 @@
       {
         code: 'K.2.2',
         shortCode: '2.2',
-        name: 'หมวดงานเรียงหิน',
-        doc2GroupTitle: 'งานเรียงหิน',
-        doc2SummaryTitle: 'รวมหมวดงานเรียงหิน',
+        name: 'หมวดงานหินเรียง',
+        doc2GroupTitle: 'งานหินเรียง',
+        doc2SummaryTitle: 'รวมงานหินเรียง',
         symbolic: '0.400 + 0.200 It/Io + 0.200 Mt/Mo + 0.200 Ft/Fo',
         weights: { const: 0.400, I: 0.200, M: 0.200, F: 0.200 }
       },
@@ -853,6 +954,1625 @@
       'K.3.1', 'K.3.2', 'K.3.3', 'K.3.4', 'K.3.5', 'K.3.6', 'K.3.7',
       'K.4.5', 'NON_K'
     ];
+    // =========================================================================
+    // 1.5 STANDARD BOQ CATALOG BY K CATEGORY (FROM demo ค่า k.pdf)
+    // =========================================================================
+    const STANDARD_BOQ_CATALOG = {
+  "K.2.1": [
+    {
+      "name": "REMOVE OF EXISTING ASPHALT CONCRETE",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "REMOVAL OF EXISTING CONCRETE BARRIER",
+      "unit": "M."
+    },
+    {
+      "name": "REMOVAL OF EXISTING CURB AND GUTTER",
+      "unit": "M."
+    },
+    {
+      "name": "REMOVAL OF EXISTING BOX CULVERT",
+      "unit": "LS."
+    },
+    {
+      "name": "REMOVAL OF EXISTING MANHOLE",
+      "unit": "EACH."
+    },
+    {
+      "name": "REMOVE OF EXISTING RC. U-DITCH",
+      "unit": "M."
+    },
+    {
+      "name": "MILLING OF EXISTING ASPHALT CONCRETE 5 CM. THICK",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "MILLING OF EXISTING ASPHALT SURFACE 5 CM. THICK",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "REMOVE OF EXISTING PIPE CULVERTS 0.60 m.",
+      "unit": "M."
+    },
+    {
+      "name": "REMOVE OF EXISTING PIPE CULVERTS DIA. 0.6 M.",
+      "unit": "M."
+    },
+    {
+      "name": "REMOVE OF EXISTING PIPE CULVERTS 0.8 m.",
+      "unit": "M."
+    },
+    {
+      "name": "REMOVE OF EXISTING PIPE CULVERTS 1 m.",
+      "unit": "M."
+    },
+    {
+      "name": "REMOVE OF EXISTING PIPE CULVERTS 1.2 m.",
+      "unit": "M."
+    },
+    {
+      "name": "CLEARING AND GRUBBING",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "CLEARING AND GRUBBING (กลาง)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "CLEARING AND GRUBBING (หนัก)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "PAVEMENT RECYCLING 20 CM. THICK FOR BASE",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "EARTH EXCAVATION",
+      "unit": "CU.M."
+    },
+    {
+      "name": "EARTH EXCAVATION (ทราย)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SOFT ROCK EXCAVATION",
+      "unit": "CU.M."
+    },
+    {
+      "name": "UNSUITABLE MATERIAL EXCAVATION",
+      "unit": "CU.M."
+    },
+    {
+      "name": "UNSUITABLE MATERIAL EXCAVATION (ดิน,ดินปนทราย)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SOFT MATERIAL EXCAVATION (EXCAVATION ONLY)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SOFT SPOT MATERIAL EXCAVATION & REPLACEMENT(BASE MATERIAL)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SOFT MATERIAL EXCAVATION & REPLACEMENT(BASE MATERIAL)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "EARTH EMBANKMENT",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SAND EMBANKMENT",
+      "unit": "CU.M."
+    },
+    {
+      "name": "EARTH FILL IN MEDIAN AND ISLAND",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SAND FILL IN MEDIAN AND ISLAND",
+      "unit": "CU.M."
+    },
+    {
+      "name": "EARTH FILL UNIDER SIDEWALK",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SAND FILL UNIDER SIDEWALK",
+      "unit": "CU.M."
+    },
+    {
+      "name": "POROUS BACKFILL",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SELECTED MATERIAL A",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SELECTED MATERIAL B",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SELECTED BACKFILL",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SOIL AGGREGATE SUBBASE",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SOIL CEMENT SUBBASE (วิธีเดิม)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SOIL CEMENT BASE (Stabilization Mix in Place)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "CEMENT MODIFIED CRUSHED ROCK BASE (Stabilization Mix in Place)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SOIL CEMENT BASE (Stabilization Mix in Plant)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "CEMENT MODIFIED CRUSHED ROCK BASE (Stabilization Mix in Plant)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "CRUSHED ROCK SOIL AGGREGATE TYPE BASE",
+      "unit": "CU.M."
+    },
+    {
+      "name": "CRUSHED GRAVEL SOIL AGGREGATE TYPE BASE",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SOIL AGGREGATE SHOULDER",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SAND CUSHION UNSHION CONCRETE PAVEMENT",
+      "unit": "CU.M."
+    },
+    {
+      "name": "CRUSHED ROCK SOIL AGGREGATE UNDER CONRETE PAVEMENT",
+      "unit": "CU.M."
+    },
+    {
+      "name": "SCARIFICATION & RECONSTRUCTION OF EXSITINE BASE 10 CM. THICK",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SOIL AGGREGATE TEMPORARY SURFACE",
+      "unit": "CU.M."
+    },
+    {
+      "name": "T-BLOCK",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "MASS CONCRETE LEVELLING STRIP & MORTAR-BED",
+      "unit": "M."
+    },
+    {
+      "name": "MODULAR STANDARD BLOCK SIZE 400 x 220 x 150 mm.",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "ตาข่ายเสริมกำลังดิน",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "งานกรวดระบายน้ำ",
+      "unit": "CU.M."
+    },
+    {
+      "name": "CONCRETE CURB FOR MODULAR BLOCK",
+      "unit": "M."
+    },
+    {
+      "name": "REINFORCED SOIL SLOPE TYPE 1",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "REINFORCED SOIL SLOPE TYPE 2",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "GEOGRID",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "GEOGRID TG 60/30",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "GEOGRID TG 80/30",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "GABIONS SIZE 1 x 1 x 0.5 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 1.5 x 1 x 1 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 2 x 1 x 0.5 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 3 x 1 x 0.5 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 3 x 2 x 0.5 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 4 x 1 x 0.5 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 1 x 1 x 1 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 2 x 1 x 1 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 3 x 1 x 1 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 4 x 1 x 1 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 3 x 2 x 1 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 4 x 2 x 1 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "GABIONS SIZE 4 x 2 x 0.5 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "MATTRESSES SIZE 1 x 1 x 0.3 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "MATTRESSES SIZE 2 x 1 x 0.3 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "MATTRESSES SIZE 3 x 1 x 0.3 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "MATTRESSES SIZE 3 x 2 x 0.3 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "MATTRESSES SIZE 4 x 2 x 0.3 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "MATTRESSES SIZE 6 x 2 x 0.3 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "TERRAMESHES SIZE 2 x 1 x 0.5 x 3 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "TERRAMESHES SIZE 2 x 1 x 0.5 x 4 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "TERRAMESHES SIZE 2 x 1 x 0.5 x 5 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "TERRAMESHES SIZE 2 x 1 x 0.5 x 6 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "TERRAMESHES SIZE 2 x 1 x 1 x 3 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "TERRAMESHES SIZE 2 x 1 x 1 x 4 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "TERRAMESHES SIZE 2 x 1 x 1 x 5 M.",
+      "unit": "กล่อง"
+    },
+    {
+      "name": "TERRAMESHES SIZE 2 x 1 x 1 x 6 M.",
+      "unit": "กล่อง"
+    }
+  ],
+  "K.2.2": [
+    {
+      "name": "MORTAR RIPRAP ( MORTAR RIPRAP) (DWG. NO. SP-150)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "RIPRAP SOLPE PROTECTION",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "MORTAR RIPRAP CATCH BASIN AT INLET FOR R.C.PIPE CULVERT ( DWG.NO.SP-301)",
+      "unit": "SQ.M."
+    }
+  ],
+  "K.2.3": [
+    {
+      "name": "HARD ROCK EXCAVATION",
+      "unit": "CU.M."
+    }
+  ],
+  "K.3.1": [
+    {
+      "name": "PRIME COAT",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "TACK COAT",
+      "unit": "SQ.M."
+    }
+  ],
+  "K.3.2": [
+    {
+      "name": "SINGLE SURFACE TREAMENT",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "DOUBLE SURFACE TREAMENT",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SLURRY SEAL TYPE II",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "PARA SLURRY SEAL TYPE I",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "PARA SLURRY SEAL TYPE II",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "PARA SLURRY SEAL TYPE III",
+      "unit": "SQ.M."
+    }
+  ],
+  "K.3.3": [
+    {
+      "name": "ASPHALT CONCRETE LEVELLING COURSE (AC 40-50)",
+      "unit": "TON"
+    },
+    {
+      "name": "ASPHALT CONCRETE BINDER COURSE 5 CM",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "ASPHALT CONCRETE WEARING COURSE (ON PRIME) 5 CM.",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "ASPHALT CONCRETE WEARING COURSE 5 CM. THICK (AC 40-50)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "MODIFIED ASPHALT CONCRETE",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "ASPHALT CONCRETE SURFACE EDGE",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "ASPHALT CURB FOR EMBANKMENT PROTECTION",
+      "unit": "M."
+    }
+  ],
+  "K.3.4": [
+    {
+      "name": "JOINT REINFORCED CONCRETE PAVEMENT 25 CM. THICK",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "EXPANSION JOINT",
+      "unit": "M."
+    },
+    {
+      "name": "CONTRACTION JOINT",
+      "unit": "M."
+    },
+    {
+      "name": "LONGITUDINAL JOINT",
+      "unit": "M."
+    },
+    {
+      "name": "DUMMY JOINT",
+      "unit": "M."
+    },
+    {
+      "name": "EDGE JOINT",
+      "unit": "M."
+    },
+    {
+      "name": "CONCRETE PAVEMENT REPAIRING",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "R.C. SLABWALKWAY 6 CM. THICK",
+      "unit": "SQ.M."
+    }
+  ],
+  "K.3.5": [
+    {
+      "name": "R.C.PIPE CULVERTS Ø 0.40 m. CLASS II",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.PIPE CULVERTS Ø 0.60 m. CLASS II",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.PIPE CULVERTS Ø 0.80 m. CLASS II",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.PIPE CULVERTS Ø 1.00 m. TYPE TONGUE AND GROOVE CLASS II",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.PIPE CULVERTS Ø 1.20 m. CLASS II",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.PIPE CULVERTS Ø 1.50 m. CLASS II",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.PIPE CULVERTS Ø 0.40 m Class III",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.PIPE CULVERTS Ø 1.20 m Class III",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.PIPE CULVERTS Ø 1.50 m Class (III)",
+      "unit": "M."
+    },
+    {
+      "name": "CONCRETE SLOPE PROTECTION",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SHOTCRETE BACK SLOPE PROTECTION",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SOTCRETE BACK SLOPE PROTECTION",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "R.C.DRALN CHUTE FOR EMBANKMENT PROTECTION",
+      "unit": "M."
+    },
+    {
+      "name": "PLALN CONCRETE AT TOE OF R.C.DRALN CHUTE FOR EMBANKMENT PROTECTION",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "R.C.DRAIN OUTLET FOR R.C.PIPE CULVERT ( DWG.NO.SP-202)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "PLAIN CONCRETE AT TOE R.C. DRAIN OUTLET ( DWG.NO.SP-202)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "DROP INLET (DWG. NO. DS 201)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"A\" FOR R.C.P. ø 0.60 M.",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"B\" FOR R.C.P. ø 0.60 M.",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"B\" FOR R.C.P. ø 0.80 M.",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"B\" FOR R.C.P. ø 1.00 M.",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C MANHOLE TYPE \"B\" (FOR R.DITCH TYPE \"A\")(DWG. NO. DS-401)CROSS DRAIN ø 1.20 ม.",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C MANHOLE TYPE \"B\" (FOR R.DITCH TYPE \"A\")(DWG. NO. DS-401)CROSS DRAIN ø 0.60 ม.",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C MANHOLE TYPE \"B\" (FOR R.DITCH TYPE \"A\")(DWG. NO. DS-401)CROSS DRAIN ø 0.80 ม.",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C MANHOLE TYPE \"B\" (FOR R.DITCH TYPE \"A\")(DWG. NO. DS-401)CROSS DRAIN ø 1.00 ม.",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"C\" FOR R.C.P. Ø 1.00 m. (DWG.NO.DS-401)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"C\" FOR R.C.P. Ø 1.20 m. (DWG.NO.DS-401)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"D\" FOR R.C.P. Ø 0.60 m. (DWG.NO.DS-402)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"D\" FOR R.C.P. Ø 0.80 m. (DWG.NO.DS-402)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"D\" FOR R.C.P. Ø 1.00 m. (DWG.NO.DS-402)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"D\" FOR R.C.P. Ø 1.20 m. (DWG.NO.DS-402)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"E\" FOR BOX CULVERT OPEN TYPE (DWG.NO.DS-501)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C.MANHOLE TYPE \"F\" FOR BOX CULVERT OPEN TYPE (DWG.NO.DS-502)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MODIFICATION OF EXISTING MANHOLE",
+      "unit": "EACH."
+    },
+    {
+      "name": "INLET CATCH BASIN WITH R.C.COVER (DWG.NO.DS-403)",
+      "unit": "EACH."
+    },
+    {
+      "name": "INLET CATCH BASIN WITH STEEL COVER (DWG.NO.DS-403)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE A FOR RAISED MEDIAN",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"I\" (FOR R.C.P. Ø 0.40 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"I\" (FOR R.C.P. Ø 0.60 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"I\" (FOR R.C.P. Ø 0.80 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"I\" (FOR R.C.P. Ø 1.00 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"I\" (FOR R.C.P. Ø 1.20 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE II (DWG.NO.DS-405)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"II\" (FOR R.C.P. Ø 0.40 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"II\" (FOR R.C.P. Ø 0.60 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"II\" (FOR R.C.P. Ø 0.80 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"II\" (FOR R.C.P. Ø 1.00 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIAN DROP INLETS TYPE \"II\" (FOR R.C.P. Ø 1.20 ม.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C. RECTANGULAR PIPE FROM CURB INLET",
+      "unit": "M."
+    },
+    {
+      "name": "HEADWALL FOR R.C. PIPE CULVERT (END WALL) PLAIN CONCRETE",
+      "unit": "CU.M."
+    },
+    {
+      "name": "HEADWALL FOR R.C. PIPE CULVERT (END WALL) REINFORCED CONCRETE",
+      "unit": "CU.M."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 1 - Ø 0.60 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 104)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 2 - Ø 0.60 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 105)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 3 - Ø 0.60 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 105)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 1 - Ø 0.80 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 104)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 2 - Ø 0.80 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 105)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 3 - Ø 0.80 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 105)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 1 - Ø 1.00 ม.(1- HDWL) S = 2 : 1 (DWG.NO.DS - 104)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 2 - Ø 1.00 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 105)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 3 - Ø 1.00 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 105)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 1 - Ø 1.20 ม.(1- HDWL) S = 2 : 1 (DWG.NO.DS - 104)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 2 - Ø 1.20 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 105)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE HEADWALL FOR R.C.P 3 - Ø 1.20 ม. (1- HDWL) S = 2 : 1 (DWG.NO.DS - 105)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE INTERCEPTOR",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.DITCH TYPE A",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.DITCH TYPE D",
+      "unit": "M."
+    },
+    {
+      "name": "R.C. GUTTER",
+      "unit": "M."
+    },
+    {
+      "name": "DROP INLET FOR R.C.P. DIA .1.00 M. AT SIDE DITCH",
+      "unit": "EACH."
+    },
+    {
+      "name": "DROP INLET FOR BRIDGE DRAINAGE) (DWG.NO.DS - 503)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C. HEADWALL FOR BOX CULVERTS SIZE 4-(1.50x1.50)(ON SIDE)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C. HEADWALL FOR BOX CULVERTS SIZE 2-(2.10x1.50)(ON SIDE)",
+      "unit": "EACH."
+    },
+    {
+      "name": "R.C. HEADWALL FOR BOX CULVERTS SIZE 3-(2.10x1.50)(ON SIDE)",
+      "unit": "EACH."
+    },
+    {
+      "name": "SIDE DITCH LINING TYPE II",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "CONCRETE DITCH AT HILLSIDE TYPE A (DWG.NO.DS - 202)",
+      "unit": "M."
+    },
+    {
+      "name": "CONCRETE DITCH AT HILLSIDE TYPE B (DWG.NO.DS - 202)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "CONCRETE BARRIER TYPE I (DWG.NO.RS-501)",
+      "unit": "M."
+    },
+    {
+      "name": "CONCRETE BARRIER TYPE I FOR DEEP CUT AND HIGH FILL (DWG.NO.RS-503)",
+      "unit": "M."
+    },
+    {
+      "name": "CONCRETE BARRIER TYPE II",
+      "unit": "M."
+    },
+    {
+      "name": "PRE - CAST CONCRETE BARRIER TYPE I (DWG.NO.RS-504)",
+      "unit": "M."
+    },
+    {
+      "name": "CONCRETE BARRIER AT BRIDGE APPROACH (DWG.NO.RS-506)",
+      "unit": "M."
+    },
+    {
+      "name": "APPROACH CONCRETE BARRIER TYPE A (DWG.NO.RS-501)",
+      "unit": "M."
+    },
+    {
+      "name": "APPROACH CONCRETE BARRIER TYPE B (DWG.NO.RS-501)",
+      "unit": "M."
+    },
+    {
+      "name": "APPROACH CONCRETE BARRIER TYPE C (DWG.NO.RS-502)",
+      "unit": "M."
+    },
+    {
+      "name": "APPROACH CONCRETE BARRIER TYPE D (DWG.NO.RS-503)",
+      "unit": "M."
+    },
+    {
+      "name": "APPROACH CONCRETE BARRIER TYPE E (DWG.NO.RS-506)",
+      "unit": "M."
+    },
+    {
+      "name": "CONCRETE DITCH AT HILLSIDE TYPE A (DWG.NO.DS - 202)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "STEPPED DRAIN CHUTE (DWG.NO.DS-303",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.",
+      "unit": "M."
+    }
+  ],
+  "K.3.6": [
+    {
+      "name": "NEW CONCRETE BRIDGE",
+      "unit": "M."
+    },
+    {
+      "name": "BRIDGE APPROACH SLAB",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "BEARING UNIT",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "ABUTMENT PROTECTOR",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "PEDESTRIAN BRIDGES",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.BOX CULVERTS ขนาด 4- (1.5x1.50) ที่ กม. 237+970.900",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.BOX CULVERTS ขนาด 2- (2.10x1.50) (ON SIDE)",
+      "unit": "M."
+    },
+    {
+      "name": "R.C.BOX CULVERTS ขนาด 3- (2.10x1.50) ที่ กม. 237+359.600 0.00",
+      "unit": "M."
+    },
+    {
+      "name": "NEW R.C.BOX CULVERTS ขนาด 1- (2.1x1.8) ที่ กม. 18 + 108",
+      "unit": "M."
+    },
+    {
+      "name": "NEW R.C.BOX CULVERTS ขนาด 1- (2.1x1.8) ที่ กม. 18 + 806",
+      "unit": "M."
+    },
+    {
+      "name": "NEW R.C.BOX CULVERTS ขนาด 1- (2.1x1.8) ที่ กม. 19 + 371",
+      "unit": "M."
+    },
+    {
+      "name": "NEW R.C.BOX CULVERTS ขนาด 1- (2.1x1.8) ที่ กม. 21 + 131.5",
+      "unit": "M."
+    },
+    {
+      "name": "EXTENSION OF EXITING RC.BOX CULVERT SIZE 2 1.80x1.80",
+      "unit": "M."
+    },
+    {
+      "name": "EXTENSION OF EXITING RC.BOX CULVERT ขนาด 3- (2.1x2.1) ที่ กม.",
+      "unit": "M."
+    },
+    {
+      "name": "RETAINING WALL TYPE 2B (FOR ROADWAY EMBANKMENT)",
+      "unit": "M."
+    },
+    {
+      "name": "RETAINING WALL TYPE II (H = 0.60 - 1.40 M.) (DWG.NO.RS-701)",
+      "unit": "M."
+    },
+    {
+      "name": "RETAINING WALL TYPE III (H = 1.41 - 2.70 M.) (DWG.NO.RS-701)",
+      "unit": "M."
+    },
+    {
+      "name": "RETAINING WALL TYPE II (H ≤ 1.00 M.) (DWG.NO.RS-702)",
+      "unit": "M."
+    },
+    {
+      "name": "RETAINING WALL TYPE II (H = 1.01 - 2.00 M.) (DWG.NO.RS-702)",
+      "unit": "M."
+    },
+    {
+      "name": "RETAINING WALL TYPE II (H = 2.01 - 3.00 M.) (DWG.NO.RS-702)",
+      "unit": "M."
+    },
+    {
+      "name": "BRIDGE DRAINAGE",
+      "unit": "LS."
+    }
+  ],
+  "K.3.7": [
+    {
+      "name": "OVERHANG SIGN (High Intensity Grade,Aluminium Aloy 2.0 mm. thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "OVERHANG SIGN (High Intensity Grade,Aluminium Aloy 2.0 mm. thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "OVERHANG SIGN (Microprismatic,Aluminium Aloy 2.0 mm. thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "OVERHANG SIGN (Microprismatic,Aluminium Aloy 2.0 mm. thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "OVERHANG SIGN (High Intensity Grade,Aluminium Aloy 3.0 mm. thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "OVERHANG SIGN (High Intensity Grade,Aluminium Aloy 3.0 mm. thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "OVERHANG SIGN (Microprismatic,Aluminium Aloy 3.0 mm. thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "OVERHANG SIGN (Microprismatic,Aluminium Aloy 3.0 mm. thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "STEEL PIPE DIA 90 M",
+      "unit": "M."
+    },
+    {
+      "name": "OVERHEAD SIGN BOARDS MOUTING AT BRIDGE DECK (DWG.NO.RS - 115)",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL POLE FOR OVERHANGING ROAD SIGN FOR SING PLATE <52,800 SQ.CM. (DWG.NO.RS - 109)",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL POLE FOR OVERHANGING TRAFFIC SIGN TYPE I",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL POLE FOR OVERHANGING TRAFFIC SIGN TYPE II",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL POLE FOR OVERHANGING ROAD SIGN FOR SIGN PLATE < 108,000 SQ.CM.",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL POLE FOR OVERHANGING ROAD SIGN FOR SIGN PLATE <2x52,800 SQ.CM.",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL FRAME FOR MOUNTING OVERHEAD TYPE I. (DWG.NO.RS - 107)",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL FRAME FOR MOUNTING OVERHEAD TYPE I. (DWG.NO.RS - 107) (PILE FOUNDATION)",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL FRAME FOR MOUNTING OVERHEAD TYPE I. (DWG.NO.RS - 107) (SPREAD FOOTING)",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL FRAME FOR MOUNTING OVERHEAD TYPE II. (DWG.NO.RS - 108)",
+      "unit": "EACH."
+    },
+    {
+      "name": "GALVANIZED STEEL POLE FOR OVERHEAD SIGN TYPE \"II\" ( 2 LEG.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL GRATING (0.25x0.80 M)",
+      "unit": "EACH."
+    },
+    {
+      "name": "STEEL TRUSS FOR OVERHEAD SIGN. TYPE II",
+      "unit": "EACH."
+    }
+  ],
+  "K.4.5": [
+    {
+      "name": "HEADWALL PLAIN CONCRETE",
+      "unit": "CU.M."
+    },
+    {
+      "name": "R.C.GUTTER",
+      "unit": "M."
+    },
+    {
+      "name": "RETAINING WALL TYPE IB",
+      "unit": "M."
+    },
+    {
+      "name": "CURB AND GUTTER 0.50 M. WIDTH",
+      "unit": "M."
+    },
+    {
+      "name": "BARRIER CURB (DWG.NO.RS-508)",
+      "unit": "M."
+    },
+    {
+      "name": "งานต่อ BARRIER CURB",
+      "unit": "M."
+    },
+    {
+      "name": "MOUNTABLE CURB AND GUTTER (DWG.NO.RS-508)",
+      "unit": "M."
+    },
+    {
+      "name": "ขอบคันหินแบบรถปีนได้",
+      "unit": "M."
+    }
+  ],
+  "NON_K": [
+    {
+      "name": "RELOCATION OF EXISTING BUS STOP SHELTER TYPE \"A\"",
+      "unit": "EACH."
+    },
+    {
+      "name": "RELOCATION OF EXISTING BUS STOP SHELTER TYPE \"B\"",
+      "unit": "EACH."
+    },
+    {
+      "name": "RELOCATION OF EXISTING BUS STOP SHELTER TYPE \"C\"",
+      "unit": "EACH."
+    },
+    {
+      "name": "RELOCATION OF EXISTING BUS STOP SHELTER TYPE \"D\"",
+      "unit": "EACH."
+    },
+    {
+      "name": "RELOCATION OF EXISTING BUS STOP SHELTER TYPE \"E\"",
+      "unit": "EACH."
+    },
+    {
+      "name": "RELOCATION OF EXISTING BUS STOP SHELTER TYPE \"F\"",
+      "unit": "EACH."
+    },
+    {
+      "name": "VETVER GRASSING FOR SLOPE PROTECTION",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "NONWOVEN GEOTEXTILE WEIGHT 200 G/SQ.M.(MIN)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "HORIZONTAL DRAIN",
+      "unit": "M."
+    },
+    {
+      "name": "MODULAR BLOCK",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "GEOGRID TYPE I",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SPREAD FOUNDATION TYPE 1",
+      "unit": "M."
+    },
+    {
+      "name": "SPREAD FOUNDATION TYPE 2",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "ตาข่ายป้องกันการกับเซาะชนิดเสริมแรง และเมล็ดพืชคลุมดิน",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "CLEANED ROCK SIZE 3/8' - 3/4' SIZE FOR SUBDRAIN",
+      "unit": "CU.M."
+    },
+    {
+      "name": "PERFORATED PIPE AND PVC PIPE DIA.4' L = 0.70 M.@4.00 M.",
+      "unit": "M."
+    },
+    {
+      "name": "GUTTER DRAIN",
+      "unit": "M."
+    },
+    {
+      "name": "DRAINAGE CELL WITH NONWOVEN GEOTEXTILE",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SOIL NAIL LENGTH 6.00 M.",
+      "unit": "EACH."
+    },
+    {
+      "name": "SOIL NAIL LENGTH 10.00 M.",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE CANVAS",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "STILL FIBER SHOTCRETE SLOPE PROTECTION",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SAND FILTER",
+      "unit": "CU.M."
+    },
+    {
+      "name": "PERFORATED PIPE DIA 2.5\" CLASS 13.5 L=1.50 M/COVER WITH GEOTEXTILE",
+      "unit": "EACH."
+    },
+    {
+      "name": "CONCRETE SQUARE GRID",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "CONCRETE GRID BEAM BACK SLOPE",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "GRASSING IN SQUARE GRID AND GRID BEAM",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "HYDROEEDING FOR SLOPE PROTECTION",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "PERFORATED PIPE WITH GEOTEXTILE (SUBDRAIN)",
+      "unit": "M."
+    },
+    {
+      "name": "ROCK FILL WITH COARSE SAND (DWG. NO. TS-501)",
+      "unit": "CU.M."
+    },
+    {
+      "name": "CONCRETE SLAB BLOCK 40 x 40 x 4 CM.",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "CONCRETE PAVING BLOCK",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "BLOCK SODDING",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "STRIP SODDING (DWG.NO.SP - 101)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "TOP SOIL",
+      "unit": "CU.M."
+    },
+    {
+      "name": "DOUBLE W-BEAM GUARDRAIL THICKESS 2.5 MM. TYPE I",
+      "unit": "M."
+    },
+    {
+      "name": "SINGLE W-BEAM GUARDRAIL THICKESS 2.5 MM. TYPE I",
+      "unit": "M."
+    },
+    {
+      "name": "FENCE TYPE I (DWG.NO.MD - 701)",
+      "unit": "M."
+    },
+    {
+      "name": "FENCE TYPE II (DWG.NO.MD - 701)",
+      "unit": "M."
+    },
+    {
+      "name": "GUIDE POST (DWG.NO.RS - 401)",
+      "unit": "EACH."
+    },
+    {
+      "name": "CHEVRON",
+      "unit": "EACH."
+    },
+    {
+      "name": "KILOMETER STONE (DWG.NO.MD - 402)",
+      "unit": "หลัก"
+    },
+    {
+      "name": "R.O.W MONUMENT (DWG.NO.MD - 401)",
+      "unit": "หลัก"
+    },
+    {
+      "name": "งานทาสีน้ำปูน",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "งาน PAINTING AT BRIDGE ENDS",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "R.C. SIGN POST SIZE 0.12x0.12 M.",
+      "unit": "M."
+    },
+    {
+      "name": "SIGN PLATE",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Engineering Grade,Steel 1.2 mm.thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Engineering Grade,Steel 1.2 mm.thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Engineering Grade,Steel 1.2 mm. thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Engineering Grade,Steel 1.2 mm. thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (High Intensity Grade)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (High Intensity Grade,Steel 1.2 mm.thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (High Intensity Grade,Steel 1.2 mm.thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Microprismatic,Steel 1.2 mm.thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Microprismatic,Steel 1.2 mm.thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Engineering Grade,Aluminium Aloy 2.0 mm. thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Engineering Grade,Aluminium Aloy 2.0 mm. thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Verry High Intensity Grade)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (High Intensity Grade,Aluminium Aloy 2.0 mm. thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (High Intensity Grade,Aluminium Aloy 2.0 mm. thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Microprismatic,Aluminium Aloy 2.0 mm. thk.)(ชนิดมีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "SIGN PLATE (Microprismatic,Aluminium Aloy 2.0 mm. thk.)(ชนิดไม่มีเฟรม)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "ป้ายเตือน สัดส่วน 60 x 60 พร้อมเสา",
+      "unit": "ชุด"
+    },
+    {
+      "name": "ป้ายเตือน สัดส่วน 75 x 75 พร้อมเสา",
+      "unit": "ชุด"
+    },
+    {
+      "name": "ป้ายเตือน สัดส่วน 90 x 90 พร้อมเสา",
+      "unit": "ชุด"
+    },
+    {
+      "name": "ป้ายเตือน อุบัติเหตุข้างหน้า \"ACCIDENT AHEAD\" สัดส่วน 120 x 80 พร้อมเสา",
+      "unit": "ชุด"
+    },
+    {
+      "name": "ป้ายเตือน ใช้เกียร์ต่ำ \"USE LOW GEAR\" สัดส่วน 120 x 60 พร้อมเสา",
+      "unit": "ชุด"
+    },
+    {
+      "name": "ป้ายเตือน เขตชุมชนลดความเร็ว \"CITY LIMIT REDUCE SPEED\" สัดส่วน 180 x 150 พร้อมเสา",
+      "unit": "ชุด"
+    },
+    {
+      "name": "ไฟฟ้าแสงสว่าง ชนิดความสูงเสา 9.00 ม. (หลอด 250 W.HPS.) (กิ่งเดี่ยว)",
+      "unit": "EACH."
+    },
+    {
+      "name": "ค่าธรรมเนียมการไฟฟ้า",
+      "unit": "EACH."
+    },
+    {
+      "name": "9.00 M. (MOUNTING HEIGHT) TAPERED STEEL POLE DOUBLE BRACKETS WITH TWO HIGH PRESSURE SODIUM LANPS 250 WATTS,CUT-OFF MOUNTED AT GRADE",
+      "unit": "EACH."
+    },
+    {
+      "name": "ค่าธรรมเนียมการไฟฟ้า",
+      "unit": "P.S."
+    },
+    {
+      "name": "ไฟฟ้าแสงสว่าง (DWG. No. MD - 601) ชนิด High Mast 15.00 ม. (หลอด 400 W.HPS.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "ไฟฟ้าแสงสว่าง(DWG. No. LD - 109) ชนิด High Mast 20.00 ม. (หลอด 400 W.HPS.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "ไฟฟ้าแสงสว่าง(DWG. No. LD - 109) ชนิด High Mast 25.00 ม. (หลอด 400 W.HPS.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "ไฟฟ้าแสงสว่าง(DWG. No. LD - 109) ชนิด High Mast 30.00 ม. (หลอด 400 W.HPS.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "TRAFFIC ROAD SIGNALS AT STA.6+585.000 (3 PHASE)",
+      "unit": "LS."
+    },
+    {
+      "name": "TRAFFIC SIGNALS ทล. 11 กม.0+000",
+      "unit": "แห่ง"
+    },
+    {
+      "name": "TRAFFIC SIGNALS ทล. 111 กม.0+000",
+      "unit": "แห่ง"
+    },
+    {
+      "name": "TRAFFIC SIGNALS ทล. 1111 กม.0+000",
+      "unit": "แห่ง"
+    },
+    {
+      "name": "TRAFFIC SIGNALS ทล. 11111 กม.0+000",
+      "unit": "แห่ง"
+    },
+    {
+      "name": "RELOCATION OF EXISTING ROADWAY LIGHTINGS",
+      "unit": "SET."
+    },
+    {
+      "name": "RELOCATION OF EXISTING ROADWAY LIGHTINGS SINGLE BRACKET (9.00 M. 12.00 M.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "IMPROVEMNT OF EXISTING TRAFFIC SIGNALS AT STA.3+625 (3-PHASE)",
+      "unit": "EACH."
+    },
+    {
+      "name": "IMPROV EXSTING FLASHING SIGNAL",
+      "unit": "SET."
+    },
+    {
+      "name": "TRAFFIC PAINT (YELLOW & WHITE)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "THERMOPLASTIC PAINT (YELLOW & WHITE)",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "งานปุ่มสะท้อนแสง (ROAD STUD)",
+      "unit": "EACH."
+    },
+    {
+      "name": "ชนิดทิศทางเดียว (UNI - DIRECTION)",
+      "unit": "EACH."
+    },
+    {
+      "name": "ROAD STUD (BI - DIRECTIONAL)",
+      "unit": "EACH."
+    },
+    {
+      "name": "ชนิดลูกแก้วสะท้อนแสงรอบตัว 360 องศา",
+      "unit": "EACH."
+    },
+    {
+      "name": "ชนิดสองทิศทาง (BI - DIRECTION)",
+      "unit": "EACH."
+    },
+    {
+      "name": "แถบยก (RAISED BAR)",
+      "unit": "M."
+    },
+    {
+      "name": "PERMANENT TIMBER BARRICADE",
+      "unit": "M."
+    },
+    {
+      "name": "BUS STOP SHELTER TER TYPE \"A\" (DWG.NO. MD-302)",
+      "unit": "EACH."
+    },
+    {
+      "name": "BUS STOP SHELTER TER TYPE \"B\" (DWG.NO. MD-303)",
+      "unit": "EACH."
+    },
+    {
+      "name": "BUS STOP SHELTER TER TYPE \"C\" (DWG.NO. MD-304)",
+      "unit": "EACH."
+    },
+    {
+      "name": "BUS STOP SHELTER TER TYPE \"D\" (DWG.NO. MD-306)",
+      "unit": "EACH."
+    },
+    {
+      "name": "BUS STOP SHELTER TER TYPE \"E\" (DWG.NO. MD-308,309)",
+      "unit": "EACH."
+    },
+    {
+      "name": "BUS STOP SHELTER TER TYPE \"F\" (DWG.NO. MD-301)",
+      "unit": "EACH."
+    },
+    {
+      "name": "RELOCATION OF EXISTING BUS STOP SHELTER TYPE \"……….\"",
+      "unit": "EACH."
+    },
+    {
+      "name": "งานเสาไฟฟ้าแสงสว่าง (เสาไฟกาแล)",
+      "unit": "ต้น"
+    },
+    {
+      "name": "งานเสาไฟฟ้าแสงสว่าง (เสาไฟด้วงกว่าง)",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นเข็มแดง สูงไม่ต่ำกว่า 0.15 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นแดงสิงค์โปร์ สูงไม่ต่ำกว่า 0.15 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นชาฮกเกี๊ยน สูงไม่ต่ำกว่า 0.15 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นชาทอง สูงไม่ต่ำกว่า 0.15 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นโกสน สูงไม่ต่ำกว่า 0.10 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นเหงือกปลาหมอ สูงไม่ต่ำกว่า 0.10 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นชบาแดง สูงไม่ต่ำกว่า 0.10 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นเศรษฐีไซง่อน",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นหนวดปลาดุก",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นหลิวม่วง",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นพลับพลึง สูงไม่ต่ำกว่า 0.30 เมตร",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นนีออน สูงไม่ต่ำกว่า 0.15 เมตร",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นเฟื่องฟ้า สูงไม่ต่ำกว่า 0.40 เมตร",
+      "unit": "ต้น"
+    },
+    {
+      "name": "หญ้านวลน้อย",
+      "unit": "ตร.ม."
+    },
+    {
+      "name": "ค่าบำรุงรักษาไม้พุ่ม หลังส่งมอบระยะเวลา 1 ปี",
+      "unit": "ปี"
+    },
+    {
+      "name": "ต้นโมกตอ(เสียบยอด) สูงไม่ต่ำกว่า 2.00 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นลีลาวดี(ขาวพวง) 1\"-2\" สูงไม่ต่ำกว่า 2.00 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นข่อยดัด มีช่อไม่ต่ำกว่า 6 ช่อ สูงไม่ต่ำกว่า 2.00 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นสิบสองปันนา สูงไม่ต่ำกว่า 2.00 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นไทรอินโด สูงไม่ต่ำกว่า 2.00 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ต้นหมากเหลืองใหญ่ สูงไม่ต่ำกว่า 2.50 ม.",
+      "unit": "ต้น"
+    },
+    {
+      "name": "ค่าบำรุงรักษาต้นไม้ หลังส่งมอบระยะเวลา 1 ปี",
+      "unit": "ปี"
+    },
+    {
+      "name": "ระบบรดน้ำต้นไม้ พร้อมอุปกรณ์",
+      "unit": "แห่ง"
+    },
+    {
+      "name": "SMALL SIZE (n 0.025 M. HEIGHT 1.00 M. MIN.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "MEDIUM SIZE (n 0.05 M. HIGHT 2.00 M.MIN.)",
+      "unit": "EACH."
+    },
+    {
+      "name": "SHRUB PLANTING",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "GROUND COVER PLANTING",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "TRAFFIC ADMINISTRATION DURING CONSTRUCTION",
+      "unit": "LS."
+    },
+    {
+      "name": "GRASSING",
+      "unit": "SQ.M."
+    },
+    {
+      "name": "ถุงบรรจุดินและเมล็ดหญ้า",
+      "unit": "ถุง"
+    },
+    {
+      "name": "EARTH FILL FOR LANSCAPING WORK",
+      "unit": "CU.M."
+    },
+    {
+      "name": "GULLY",
+      "unit": "EACH."
+    },
+    {
+      "name": "GRATING",
+      "unit": "EACH."
+    },
+    {
+      "name": "PIPE",
+      "unit": "M."
+    },
+    {
+      "name": "ศาลาทางหลวง (รูปแบบ ศาลาเฉลิมพระเกียรติภาคเหนือ)",
+      "unit": "หลัง"
+    },
+    {
+      "name": "หินคลุก",
+      "unit": "ลบ.ม."
+    },
+    {
+      "name": "หินผสมแอสฟัลท์",
+      "unit": "ลบ.ม."
+    },
+    {
+      "name": "หินใหญ่คละขนาด",
+      "unit": "ลบ.ม."
+    },
+    {
+      "name": "หินฝุ่น",
+      "unit": "ลบ.ม."
+    },
+    {
+      "name": "ทรายผสมคอนกรีต",
+      "unit": "ลบ.ม."
+    },
+    {
+      "name": "ทรายถม",
+      "unit": "ลบ.ม."
+    }
+  ]
+};
+    const CUSTOM_CATALOG_STORAGE_KEY = 'doh_cri1_custom_boq_catalog_v1';
+
 
     // =========================================================================
     // 2. SAMPLE DATA FROM CONTRACT ชร.1/133/2568 (MULTI-INSTALLMENT: งวดที่ 1, 2, 3)
@@ -2234,6 +3954,9 @@
         </div>
       `;
 
+      // Ensure per-category <datalist> elements exist for inline autocomplete
+      ensureCategoryDatalists();
+
       // Render Groups & Editable Rows
       const container = document.getElementById('boq-editor-container');
       container.innerHTML = summary.groups.map((grp) => {
@@ -2263,8 +3986,11 @@
               <td class="p-1.5 border border-slate-200 w-12 text-center font-bold text-slate-700 bg-slate-50">
                 ${item.seq}
               </td>
-              <td class="p-1.5 border border-slate-200 min-w-[220px]">
-                <input type="text" value="${item.name.replace(/"/g, '&quot;')}" onchange="updateBOQItem('${grp.id}', '${item.id}', 'name', this.value)" class="w-full px-2 py-1 rounded border border-slate-200 text-xs" />
+              <td class="p-1.5 border border-slate-200 min-w-[240px]">
+                <div class="flex items-center gap-1">
+                  <input type="text" list="cat-datalist-${grp.formulaCode}" value="${item.name.replace(/"/g, '&quot;')}" onchange="onInlineBOQItemNameChange('${grp.id}', '${item.id}', '${grp.formulaCode}', this.value)" class="w-full px-2 py-1 rounded border border-slate-200 text-xs" />
+                  <button type="button" onclick="openSingleItemCatalogModal('${grp.id}', '${item.id}', '${grp.formulaCode}')" title="เลือกรายการมาตรฐานในหมวด ${grp.formulaCode} (พร้อมหน่วยอัตโนมัติ)" class="px-2 py-1 rounded bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 text-[11px] font-bold shrink-0">📋</button>
+                </div>
                 ${ruleBadgeHtml}
               </td>
               <td class="p-1.5 border border-slate-200 w-22">
@@ -2310,7 +4036,10 @@
                 <span class="font-bold text-sm text-slate-900">${grp.title}</span>
                 ${fBadge}
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-2">
+                <button onclick="openBulkCatalogModal('${grp.formulaCode}')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition">
+                  📋 เลือกจากคลังมาตรฐาน (${grp.formulaCode === 'NON_K' ? 'ไม่ปรับราคา' : grp.formulaCode})
+                </button>
                 <button onclick="addBOQItem('${grp.id}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition">
                   + เพิ่มรายการในหมวดนี้
                 </button>
@@ -2360,29 +4089,136 @@
       }).join('');
     }
 
-    function openAddBOQModal() {
+    function getMergedCatalogByCategory(catCode) {
+      const baseList = STANDARD_BOQ_CATALOG[catCode] || [];
+      let customMap = {};
+      try {
+        customMap = JSON.parse(localStorage.getItem(CUSTOM_CATALOG_STORAGE_KEY) || '{}');
+      } catch (e) {
+        customMap = {};
+      }
+      const customList = customMap[catCode] || [];
+      const merged = [...baseList];
+      customList.forEach(item => {
+        if (!merged.some(x => x.name === item.name && x.unit === item.unit)) {
+          merged.push(item);
+        }
+      });
+      return merged;
+    }
+
+    function saveItemToCustomCatalog(catCode, name, unit) {
+      if (!catCode || !name) return;
+      const baseList = STANDARD_BOQ_CATALOG[catCode] || [];
+      if (baseList.some(x => x.name === name && x.unit === unit)) return;
+      let customMap = {};
+      try {
+        customMap = JSON.parse(localStorage.getItem(CUSTOM_CATALOG_STORAGE_KEY) || '{}');
+      } catch (e) {
+        customMap = {};
+      }
+      if (!Array.isArray(customMap[catCode])) customMap[catCode] = [];
+      if (!customMap[catCode].some(x => x.name === name && x.unit === unit)) {
+        customMap[catCode].push({ name, unit });
+        localStorage.setItem(CUSTOM_CATALOG_STORAGE_KEY, JSON.stringify(customMap));
+      }
+    }
+
+    function ensureCategoryDatalists() {
+      let holder = document.getElementById('boq-category-datalists-holder');
+      if (!holder) {
+        holder = document.createElement('div');
+        holder.id = 'boq-category-datalists-holder';
+        document.body.appendChild(holder);
+      }
+      holder.innerHTML = CANONICAL_ORDER.map(code => {
+        const items = getMergedCatalogByCategory(code);
+        const opts = items.map(it =>
+          `<option value="${it.name.replace(/"/g, '&quot;')}">${it.unit ? '[' + it.unit + ']' : ''}</option>`
+        ).join('');
+        return `<datalist id="cat-datalist-${code}">${opts}</datalist>`;
+      }).join('');
+    }
+
+    function onNewBoqCategoryChange() {
+      const code = document.getElementById('new-boq-cat').value;
+      const items = getMergedCatalogByCategory(code);
+      const presetSel = document.getElementById('new-boq-preset-select');
+      const datalist = document.getElementById('new-boq-datalist');
+
+      presetSel.innerHTML = `<option value="">-- เลือกรายการมาตรฐานในหมวดนี้ (${items.length} รายการ) --</option>` +
+        items.map((it, idx) =>
+          `<option value="${idx}">${it.name} (${it.unit || '-'})</option>`
+        ).join('');
+
+      datalist.innerHTML = items.map(it =>
+        `<option value="${it.name.replace(/"/g, '&quot;')}">${it.unit ? '[' + it.unit + ']' : ''}</option>`
+      ).join('');
+
+      if (items.length > 0 && items[0].unit) {
+        document.getElementById('new-boq-unit').value = items[0].unit;
+      }
+    }
+
+    function onNewBoqPresetSelect(idxStr) {
+      if (idxStr === '') return;
+      const code = document.getElementById('new-boq-cat').value;
+      const items = getMergedCatalogByCategory(code);
+      const chosen = items[parseInt(idxStr, 10)];
+      if (!chosen) return;
+      document.getElementById('new-boq-name').value = chosen.name;
+      if (chosen.unit) {
+        document.getElementById('new-boq-unit').value = chosen.unit;
+      }
+    }
+
+    function onNewBoqNameInput(val) {
+      const trimmed = val.trim();
+      if (!trimmed) return;
+      const code = document.getElementById('new-boq-cat').value;
+      const items = getMergedCatalogByCategory(code);
+      const exact = items.find(x => x.name === trimmed);
+      if (exact && exact.unit) {
+        document.getElementById('new-boq-unit').value = exact.unit;
+      }
+    }
+
+    function onInlineBOQItemNameChange(groupId, itemId, formulaCode, val) {
+      const trimmed = val.trim();
+      const grp = appState.boqGroups.find(g => g.id === groupId);
+      if (!grp) return;
+      const item = grp.items.find(i => i.id === itemId);
+      if (!item) return;
+      item.name = trimmed;
+      const items = getMergedCatalogByCategory(formulaCode);
+      const exact = items.find(x => x.name === trimmed);
+      if (exact && exact.unit) {
+        item.unit = exact.unit;
+      }
+      normalizeAndSortBOQ();
+      saveState();
+      renderTab3();
+    }
+
+    function openAddBOQModal(defaultCatCode = null) {
       document.getElementById('quick-add-boq-panel').classList.remove('hidden');
-      document.getElementById('new-boq-name').focus();
+      if (defaultCatCode) {
+        document.getElementById('new-boq-cat').value = defaultCatCode;
+      }
+      onNewBoqCategoryChange();
+      document.getElementById('new-boq-preset-select').focus();
     }
 
     function closeAddBOQModal() {
       document.getElementById('quick-add-boq-panel').classList.add('hidden');
     }
 
-    function submitNewBOQEntry(e) {
-      e.preventDefault();
-      const code = document.getElementById('new-boq-cat').value;
-      const name = document.getElementById('new-boq-name').value.trim();
-      const unit = document.getElementById('new-boq-unit').value.trim() || 'CU.M.';
-      const qtyContract = parseFloat(document.getElementById('new-boq-qty-contract').value) || 0;
-      const unitPrice = parseFloat(document.getElementById('new-boq-price').value) || 0;
-      const qtyDelivered = parseFloat(document.getElementById('new-boq-qty-deliv').value) || 0;
-
+    function ensureBOQGroupExists(code) {
       let targetGrp = appState.boqGroups.find(g => g.formulaCode === code);
       if (!targetGrp) {
         if (code === 'NON_K') {
           targetGrp = {
-            id: 'grp_nonk_' + Date.now(),
+            id: 'grp_nonk_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
             formulaCode: 'NON_K',
             title: 'งานที่ไม่สามารถปรับราคาได้',
             summaryTitle: 'รวมงานที่ไม่สามารถปรับราคาได้',
@@ -2391,7 +4227,7 @@
         } else {
           const f = K_FORMULAS.find(x => x.code === code);
           targetGrp = {
-            id: 'grp_' + code.replace('.', '') + '_' + Date.now(),
+            id: 'grp_' + code.replace('.', '') + '_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
             formulaCode: f.code,
             title: f.doc2GroupTitle,
             summaryTitle: f.doc2SummaryTitle,
@@ -2400,7 +4236,24 @@
         }
         appState.boqGroups.push(targetGrp);
       }
+      return targetGrp;
+    }
 
+    function submitNewBOQEntry(e) {
+      e.preventDefault();
+      const code = document.getElementById('new-boq-cat').value;
+      const name = document.getElementById('new-boq-name').value.trim();
+      const unit = document.getElementById('new-boq-unit').value.trim() || 'SQ.M.';
+      const qtyContract = parseFloat(document.getElementById('new-boq-qty-contract').value) || 0;
+      const unitPrice = parseFloat(document.getElementById('new-boq-price').value) || 0;
+      const qtyDelivered = parseFloat(document.getElementById('new-boq-qty-deliv').value) || 0;
+      const shouldSaveCatalog = document.getElementById('new-boq-save-catalog').checked;
+
+      if (shouldSaveCatalog) {
+        saveItemToCustomCatalog(code, name, unit);
+      }
+
+      const targetGrp = ensureBOQGroupExists(code);
       const newItemId = 'item_' + Date.now();
       targetGrp.items.push({
         id: newItemId,
@@ -2421,8 +4274,189 @@
       saveState();
       renderTab3();
       document.getElementById('new-boq-name').value = '';
+      document.getElementById('new-boq-preset-select').value = '';
       closeAddBOQModal();
       showToast('เพิ่มรายการและจัดเรียงลำดับ K.2.1 - K.4.5 เรียบร้อยแล้ว');
+    }
+
+    // =========================================================================
+    // 8.5 BULK & SINGLE STANDARD CATALOG MODAL CONTROLLER
+    // =========================================================================
+    let catalogModalMode = 'BULK'; // 'BULK' | 'SINGLE'
+    let catalogSingleTarget = null; // { groupId, itemId, formulaCode }
+    let catalogSelectedSet = new Set();
+
+    function getCategoryDisplayBadge(code) {
+      if (code === 'NON_K') return 'ไม่ปรับราคา';
+      const f = K_FORMULAS.find(x => x.code === code);
+      return f ? `${f.shortCode} (${f.doc2GroupTitle})` : code;
+    }
+
+    function openBulkCatalogModal(defaultCat = 'ALL') {
+      catalogModalMode = 'BULK';
+      catalogSingleTarget = null;
+      catalogSelectedSet = new Set();
+      document.getElementById('catalog-modal-title').textContent = 'คลังรายการก่อสร้างมาตรฐานตามหมวดค่า K (เลือกเพิ่มหลายรายการพร้อมกัน)';
+      document.getElementById('catalog-modal-subtitle').textContent = 'ติ๊กเลือกรายการก่อสร้างที่ต้องการ ระบบจะดึงชื่อรายการและหน่วยมาตรฐานลงในหมวดค่า K ให้อัตโนมัติ';
+      document.getElementById('catalog-filter-cat').value = defaultCat || 'ALL';
+      document.getElementById('catalog-search-input').value = '';
+      document.getElementById('catalog-bulk-controls').classList.remove('hidden');
+      document.getElementById('catalog-th-check').classList.remove('hidden');
+      document.getElementById('catalog-th-action').classList.add('hidden');
+      document.getElementById('catalog-confirm-bulk-btn').classList.remove('hidden');
+      renderCatalogModalList();
+      document.getElementById('catalog-picker-modal').classList.remove('hidden');
+      document.getElementById('catalog-search-input').focus();
+    }
+
+    function openSingleItemCatalogModal(groupId, itemId, formulaCode) {
+      catalogModalMode = 'SINGLE';
+      catalogSingleTarget = { groupId, itemId, formulaCode };
+      catalogSelectedSet = new Set();
+      document.getElementById('catalog-modal-title').textContent = `เลือกรายการมาตรฐานในหมวด ${formulaCode === 'NON_K' ? 'งานที่ไม่สามารถปรับราคาได้' : formulaCode}`;
+      document.getElementById('catalog-modal-subtitle').textContent = 'คลิก "เลือกใช้รายการนี้" เพื่อแทนที่ชื่อรายการและหน่วยให้ตรงตามมาตรฐาน';
+      document.getElementById('catalog-filter-cat').value = formulaCode || 'ALL';
+      document.getElementById('catalog-search-input').value = '';
+      document.getElementById('catalog-bulk-controls').classList.add('hidden');
+      document.getElementById('catalog-th-check').classList.add('hidden');
+      document.getElementById('catalog-th-action').classList.remove('hidden');
+      document.getElementById('catalog-confirm-bulk-btn').classList.add('hidden');
+      renderCatalogModalList();
+      document.getElementById('catalog-picker-modal').classList.remove('hidden');
+      document.getElementById('catalog-search-input').focus();
+    }
+
+    function closeCatalogModal() {
+      document.getElementById('catalog-picker-modal').classList.add('hidden');
+    }
+
+    function getFilteredCatalogEntries() {
+      const catFilter = document.getElementById('catalog-filter-cat').value;
+      const q = (document.getElementById('catalog-search-input').value || '').trim().toLowerCase();
+      const targetCodes = catFilter === 'ALL' ? CANONICAL_ORDER : [catFilter];
+      const list = [];
+      targetCodes.forEach(code => {
+        const items = getMergedCatalogByCategory(code);
+        items.forEach((it, idx) => {
+          const key = `${code}|||${idx}|||${it.name}|||${it.unit}`;
+          if (!q || it.name.toLowerCase().includes(q) || (it.unit || '').toLowerCase().includes(q) || code.toLowerCase().includes(q)) {
+            list.push({ key, code, name: it.name, unit: it.unit });
+          }
+        });
+      });
+      return list;
+    }
+
+    function renderCatalogModalList() {
+      const entries = getFilteredCatalogEntries();
+      const tbody = document.getElementById('catalog-modal-tbody');
+      document.getElementById('catalog-selected-count').textContent = `เลือกแล้ว ${catalogSelectedSet.size} รายการ`;
+
+      if (entries.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="p-6 text-center text-slate-500">ไม่พบรายการที่ค้นหา</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = entries.map(ent => {
+        const isChecked = catalogSelectedSet.has(ent.key);
+        const safeKey = ent.key.replace(/"/g, '&quot;');
+        if (catalogModalMode === 'SINGLE') {
+          return `
+            <tr class="hover:bg-blue-50/70">
+              <td class="p-2 border border-slate-200 text-center font-bold text-slate-700">${ent.code === 'NON_K' ? 'ไม่ปรับราคา' : ent.code}</td>
+              <td class="p-2 border border-slate-200 font-medium text-slate-900">${ent.name}</td>
+              <td class="p-2 border border-slate-200 text-center font-bold text-blue-900">${ent.unit || '-'}</td>
+              <td class="p-2 border border-slate-200 text-center">
+                <button type="button" data-key="${safeKey}" onclick="applySingleCatalogChoice(this.getAttribute('data-key'))" class="px-3 py-1 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-bold">เลือกใช้</button>
+              </td>
+            </tr>
+          `;
+        }
+        return `
+          <tr class="hover:bg-blue-50/60 cursor-pointer ${isChecked ? 'bg-emerald-50/80' : ''}" data-key="${safeKey}" onclick="toggleCatalogCheckboxRow(this.getAttribute('data-key'))">
+            <td class="p-2 border border-slate-200 text-center">
+              <input type="checkbox" ${isChecked ? 'checked' : ''} onclick="event.stopPropagation(); toggleCatalogCheckboxRow('${safeKey}')" class="rounded text-emerald-600" />
+            </td>
+            <td class="p-2 border border-slate-200 text-center font-bold text-slate-700">${ent.code === 'NON_K' ? 'ไม่ปรับราคา' : ent.code}</td>
+            <td class="p-2 border border-slate-200 font-medium text-slate-900">${ent.name}</td>
+            <td class="p-2 border border-slate-200 text-center font-bold text-blue-900">${ent.unit || '-'}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function toggleCatalogCheckboxRow(key) {
+      if (catalogSelectedSet.has(key)) {
+        catalogSelectedSet.delete(key);
+      } else {
+        catalogSelectedSet.add(key);
+      }
+      renderCatalogModalList();
+    }
+
+    function toggleSelectAllVisibleCatalog(selectAll) {
+      const entries = getFilteredCatalogEntries();
+      entries.forEach(ent => {
+        if (selectAll) catalogSelectedSet.add(ent.key);
+        else catalogSelectedSet.delete(ent.key);
+      });
+      renderCatalogModalList();
+    }
+
+    function applySingleCatalogChoice(key) {
+      if (!catalogSingleTarget) return;
+      const parts = key.split('|||');
+      const name = parts[2];
+      const unit = parts[3] || 'SQ.M.';
+      const grp = appState.boqGroups.find(g => g.id === catalogSingleTarget.groupId);
+      if (grp) {
+        const item = grp.items.find(i => i.id === catalogSingleTarget.itemId);
+        if (item) {
+          item.name = name;
+          item.unit = unit;
+        }
+      }
+      normalizeAndSortBOQ();
+      saveState();
+      renderTab3();
+      closeCatalogModal();
+      showToast('อัปเดตชื่อรายการและหน่วยมาตรฐานเรียบร้อยแล้ว');
+    }
+
+    function confirmBulkCatalogAdd() {
+      if (catalogSelectedSet.size === 0) {
+        showToast('กรุณาเลือกรายการก่อสร้างอย่างน้อย 1 รายการ', 'info');
+        return;
+      }
+      const activeInst = getActiveInstallment();
+      let addedCount = 0;
+      catalogSelectedSet.forEach(key => {
+        const parts = key.split('|||');
+        const code = parts[0];
+        const name = parts[2];
+        const unit = parts[3] || 'SQ.M.';
+        const targetGrp = ensureBOQGroupExists(code);
+        const newItemId = 'item_' + Date.now() + '_' + addedCount + '_' + Math.floor(Math.random() * 1000);
+        targetGrp.items.push({
+          id: newItemId,
+          seq: '0',
+          name,
+          qtyContract: 0,
+          unit,
+          unitPrice: 0
+        });
+        if (activeInst) {
+          if (!activeInst.quantities) activeInst.quantities = {};
+          activeInst.quantities[newItemId] = 0;
+        }
+        addedCount++;
+      });
+
+      normalizeAndSortBOQ();
+      saveState();
+      renderTab3();
+      closeCatalogModal();
+      showToast(`เพิ่มรายการก่อสร้างมาตรฐานจำนวน ${addedCount} รายการเรียบร้อยแล้ว`);
     }
 
     function updateBOQItem(groupId, itemId, field, value) {
@@ -2447,13 +4481,15 @@
     function addBOQItem(groupId) {
       const grp = appState.boqGroups.find(g => g.id === groupId);
       if (!grp) return;
+      const catItems = getMergedCatalogByCategory(grp.formulaCode);
+      const defaultUnit = (catItems.length > 0 && catItems[0].unit) ? catItems[0].unit : 'SQ.M.';
       const newItemId = 'item_' + Date.now();
       grp.items.push({
         id: newItemId,
         seq: '0',
         name: 'รายการงานก่อสร้างใหม่',
         qtyContract: 0,
-        unit: 'SQ.M.',
+        unit: defaultUnit,
         unitPrice: 0
       });
       const activeInst = getActiveInstallment();
@@ -2464,7 +4500,7 @@
       normalizeAndSortBOQ();
       saveState();
       renderTab3();
-      showToast('เพิ่มรายการย่อยและรันลำดับใหม่เรียบร้อยแล้ว');
+      showToast('เพิ่มรายการย่อยและรันลำดับใหม่เรียบร้อยแล้ว (พิมพ์ชื่อหรือกดปุ่ม 📋 เพื่อเลือกรายการมาตรฐาน)');
     }
 
     function deleteBOQItem(groupId, itemId) {
