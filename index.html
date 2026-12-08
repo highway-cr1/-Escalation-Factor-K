@@ -1676,6 +1676,7 @@
           kmRange: 'กม. 0+000 - กม. 2+000',
           contractor: 'บริษัท ธนะวงค์กรุ๊ป จำกัด',
           contractAmount: 44991925.78,
+          manualTotalContractAmt: null,
           bidOpenDate: '2 ตุลาคม 2568',
           bidOpenDateISO: '2025-10-02',
           bidAuctionDate: '2 ต.ค. 2568',
@@ -2085,6 +2086,7 @@
           appState = JSON.parse(saved);
           if (!appState.project.deliveryStatus) appState.project.deliveryStatus = 'on_time';
           if (appState.project.underrunIncludeZero === undefined) appState.project.underrunIncludeZero = false;
+          if (appState.project.manualTotalContractAmt === undefined) appState.project.manualTotalContractAmt = null;
           if (!appState.project.claimDateISO) appState.project.claimDateISO = appState.project.finalDeliveryISO || '2026-09-14';
           if (!appState.project.baseIndexMode) appState.project.baseIndexMode = 'bid_open';
           if (appState.project.contractSignDate === undefined) appState.project.contractSignDate = '';
@@ -3545,7 +3547,7 @@
         });
       }
 
-      let totalContractAmt = 0;
+      let autoTotalContractAmt = 0;
       let totalDeliveredAmt = 0;
       let totalKEligibleAmt = 0;
       let totalUnderrun17Amt = 0;
@@ -3591,16 +3593,14 @@
             isManual: workEval.isManual,
             itemDeliveredAmt,
             itemKEligibleAmt,
+            itemEscalationAmt,
             adjustmentType: workEval.adjustmentType,
             adjustmentBadge: workEval.adjustmentBadge,
-            adjustmentNote: workEval.adjustmentNote,
-            kVal,
-            diff,
-            itemEscalationAmt
+            adjustmentNote: workEval.adjustmentNote
           };
         });
 
-        totalContractAmt = round2(totalContractAmt + grpContractAmt);
+        autoTotalContractAmt = round2(autoTotalContractAmt + grpContractAmt);
         totalDeliveredAmt = round2(totalDeliveredAmt + grpDeliveredAmt);
         totalKEligibleAmt = round2(totalKEligibleAmt + grpKEligibleAmt);
         totalUnderrun17Amt = round2(totalUnderrun17Amt + grpUnderrun17Amt);
@@ -3621,12 +3621,24 @@
         };
       });
 
+      const rawManualTotalContract = appState.project.manualTotalContractAmt;
+      const isManualTotalContract =
+        rawManualTotalContract !== undefined &&
+        rawManualTotalContract !== null &&
+        rawManualTotalContract !== '' &&
+        !isNaN(parseFloat(rawManualTotalContract));
+      const totalContractAmt = isManualTotalContract
+        ? round2(parseFloat(rawManualTotalContract))
+        : autoTotalContractAmt;
+
       return {
         installment: inst,
         installmentIndex: instIndex,
         prevDeliveredAmt,
         kResults,
         computedGroups,
+        autoTotalContractAmt,
+        isManualTotalContract,
         totalContractAmt,
         totalDeliveredAmt,
         totalKEligibleAmt,
@@ -3727,9 +3739,62 @@
       renderTab3();
     }
 
+    function onFocusTotalContractInput(inputEl, numericVal) {
+      inputEl.value = (numericVal || 0).toFixed(2);
+      setTimeout(() => inputEl.select(), 0);
+    }
+
+    function onKeyDownTotalContractInput(event, inputEl) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        inputEl.blur();
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        renderTab3();
+      }
+    }
+
+    function onBlurTotalContractInput(rawStr) {
+      const cleaned = String(rawStr || '').replace(/,/g, '').trim();
+      if (cleaned === '') {
+        appState.project.manualTotalContractAmt = null;
+        saveState();
+        renderTab3();
+        showToast('คืนค่า "รวมค่างานทั้งสัญญาตาม B.O.Q." เป็นยอดคำนวณอัตโนมัติแล้ว', 'info');
+        return;
+      }
+      const parsed = parseFloat(cleaned);
+      if (isNaN(parsed)) {
+        renderTab3();
+        showToast('กรุณากรอกตัวเลขที่ถูกต้อง', 'error');
+        return;
+      }
+      appState.project.manualTotalContractAmt = round2(parsed);
+      saveState();
+      renderTab3();
+      showToast('บันทึกตัวเลข "รวมค่างานทั้งสัญญาตาม B.O.Q." เรียบร้อยแล้ว (ไม่กระทบส่วนอื่น)', 'info');
+    }
+
+    function resetManualTotalContractAmt() {
+      appState.project.manualTotalContractAmt = null;
+      saveState();
+      renderTab3();
+      showToast('คืนค่า "รวมค่างานทั้งสัญญาตาม B.O.Q." ตามผลรวม B.O.Q. อัตโนมัติแล้ว', 'info');
+    }
+
     function renderTab3() {
       const inst = getActiveInstallment();
-      const { computedGroups, prevDeliveredAmt, totalContractAmt, totalDeliveredAmt, totalKEligibleAmt, totalUnderrun17Amt, totalEscalationAmt } = computeInstallmentCalculations(inst.id);
+      const {
+        computedGroups,
+        prevDeliveredAmt,
+        autoTotalContractAmt,
+        isManualTotalContract,
+        totalContractAmt,
+        totalDeliveredAmt,
+        totalKEligibleAmt,
+        totalUnderrun17Amt,
+        totalEscalationAmt
+      } = computeInstallmentCalculations(inst.id);
 
       const tabsBar = document.getElementById('installment-tabs-bar');
       tabsBar.innerHTML = appState.installments.map((itemInst, idx) => {
@@ -3801,9 +3866,31 @@
       const escLabel = totalEscalationAmt >= 0 ? 'เงินชดเชยค่า K ที่ได้รับเพิ่มงวดนี้' : 'เงินค่า K ที่ต้องเรียกคืนงวดนี้';
 
       kpiBox.innerHTML = `
-        <div class="bg-slate-50 p-4 rounded-2xl border border-slate-200">
-          <div class="text-xs text-slate-500 font-medium">รวมค่างานทั้งสัญญาตาม B.O.Q.</div>
-          <div class="text-lg font-bold text-slate-900 mt-1">${fmtMoney(totalContractAmt)} <span class="text-xs font-normal">บาท</span></div>
+        <div class="${isManualTotalContract ? 'bg-amber-50/60 border-amber-300' : 'bg-slate-50 border-slate-200'} p-4 rounded-2xl border transition">
+          <div class="flex items-center justify-between gap-1">
+            <span class="text-xs text-slate-600 font-medium">รวมค่างานทั้งสัญญาตาม B.O.Q.</span>
+            <span class="text-[10.5px] ${isManualTotalContract ? 'text-amber-800 font-bold' : 'text-slate-400'}">✎ แก้ไขได้</span>
+          </div>
+          <div class="mt-1 flex items-center gap-1.5">
+            <input
+              type="text"
+              inputmode="decimal"
+              value="${fmtMoney(totalContractAmt)}"
+              data-raw-val="${totalContractAmt.toFixed(2)}"
+              onfocus="onFocusTotalContractInput(this, parseFloat(this.dataset.rawVal))"
+              onkeydown="onKeyDownTotalContractInput(event, this)"
+              onblur="onBlurTotalContractInput(this.value)"
+              title="คลิกเพื่อแก้ไขตัวเลขรวมค่างานทั้งสัญญาตาม B.O.Q. ได้โดยไม่กระทบส่วนอื่น"
+              class="w-full min-w-0 px-2 py-0.5 -ml-2 rounded-lg border border-transparent hover:border-slate-300 focus:border-blue-500 focus:bg-white bg-transparent text-lg font-bold text-slate-900 outline-none transition"
+            />
+            <span class="text-xs font-normal text-slate-700 shrink-0">บาท</span>
+            ${isManualTotalContract ? `
+              <button type="button" onclick="resetManualTotalContractAmt()" title="คืนค่าคำนวณอัตโนมัติ (${fmtMoney(autoTotalContractAmt)} บ.)" class="px-2 py-1 rounded-lg bg-amber-200 hover:bg-amber-300 text-amber-950 text-[11px] font-bold shrink-0 transition">↺</button>
+            ` : ''}
+          </div>
+          ${isManualTotalContract ? `
+            <div class="text-[10.5px] text-amber-800 mt-0.5">แก้ไขเอง (ยอดรวม B.O.Q. เดิม: ${fmtMoney(autoTotalContractAmt)} บ.)</div>
+          ` : ''}
         </div>
         <div class="bg-blue-50/70 p-4 rounded-2xl border border-blue-200">
           <div class="text-xs text-blue-700 font-medium">ค่างานที่ส่งมอบงวดที่ ${inst.periodNo}</div>
@@ -4376,150 +4463,170 @@
       const baseIndexHeaderTitle = isStdPriceMode
         ? 'ดัชนีราคา ณ เดือนให้ความเห็นชอบราคากลาง'
         : 'ดัชนีราคา ณ เดือนเปิดซอง';
-      const ratioBaseSubLabel = isStdPriceMode
-        ? 'ดัชนีเดือนให้ความเห็นชอบราคากลาง'
-        : 'ดัชนีเดือนเปิดซอง';
-
-      const reliefRemarks = [];
-      if (thresholdPct === 2) {
-        reliefRemarks.push(`* ผ่อนผันหักส่วนต่างค่า K ในอัตรา ±2% ตามมติคณะรัฐมนตรีเมื่อวันที่ 19 พฤษภาคม 2569 (หนังสือสำนักเลขาธิการคณะรัฐมนตรี ด่วนที่สุด ที่ นร 0505/ว 220 ลงวันที่ 21 พฤษภาคม 2569) เนื่องจากส่งมอบงวดงานระหว่างวันที่ 28 กุมภาพันธ์ 2569 ถึงวันที่ 30 กันยายน 2569`);
-      }
-      if (isStdPriceMode) {
-        reliefRemarks.push(`* ใช้ดัชนีราคา ณ เดือนที่หัวหน้าหน่วยงานของรัฐให้ความเห็นชอบราคากลาง (วันที่ ${p.stdPriceApproveDate || '-'}) แทนเดือนเปิดซองประกวดราคา ตามมติคณะรัฐมนตรีเมื่อวันที่ 19 พฤษภาคม 2569 ข้อ 2.2 (สัญญาลงนามวันที่ ${p.contractSignDate || '-'})`);
-      }
 
       const keys = ['M', 'S', 'C', 'I', 'F', 'A', 'E'];
 
-      const formulaRowsHtml = K_FORMULAS.map((f, idx) => {
+      const formulaRowsHtml = K_FORMULAS.map(f => {
         const res = kResults[f.code];
-        const statusBold = res.isEligible ? 'font-bold' : '';
         const lateNote = isLate
           ? `<div style="font-size: 9.5px; color: #334155;">(เปรียบเทียบ: K ส่งจริง = ${res.actualK.toFixed(3)}, K ครบกำหนด = ${res.contractK.toFixed(3)} → ใช้ ${res.chosenSource})</div>`
           : '';
         return `
-          <tr>
-            <td style="text-align: center; vertical-align: top; padding-top: 5px;">${idx + 1}</td>
-            <td style="text-align: left; vertical-align: top; padding: 4px 6px;">
-              <div><strong>${f.code} (${f.shortCode}) ${f.name}</strong></div>
-              <div style="padding-left: 14px;">K = ${f.symbolic}</div>
-              <div style="padding-left: 24px;">= ${res.substitutedExpr}</div>
-              ${lateNote}
-            </td>
-            <td style="text-align: center; vertical-align: middle; font-weight: bold;">${res.kVal.toFixed(3)}</td>
-            <td style="text-align: center; vertical-align: middle;">${res.diff.toFixed(3)}</td>
-            <td style="text-align: center; vertical-align: middle;" class="${statusBold}">${res.status}</td>
-          </tr>
+          <div class="avoid-break" style="margin-bottom: 6.5px;">
+            <div style="font-weight: bold;">${f.code} ${f.name}</div>
+            <table style="width: 100%; border-collapse: collapse; margin-top: 1px;">
+              <tr>
+                <td style="width: 56%; padding-left: 18px; vertical-align: top; line-height: 1.3;">
+                  <div>${f.symbolic}</div>
+                  <div>${res.substitutedExpr}</div>
+                  ${lateNote}
+                </td>
+                <td style="width: 11%; text-align: right; padding-right: 10px; vertical-align: middle; font-weight: bold;">
+                  ${res.kVal.toFixed(3)}
+                </td>
+                <td style="width: 19%; text-align: left; padding-left: 6px; vertical-align: middle; font-weight: ${res.isEligible ? 'bold' : 'normal'};">
+                  ${res.status}
+                </td>
+                <td style="width: 14%; text-align: right; vertical-align: middle; white-space: nowrap;">
+                  <span>ผลต่าง</span>&nbsp;&nbsp;<strong style="display: inline-block; min-width: 36px; text-align: right;">${res.diff.toFixed(3)}</strong>
+                </td>
+              </tr>
+            </table>
+          </div>
         `;
       }).join('');
 
       document.getElementById('doc1-render-area').innerHTML = `
-        <div style="text-align: center; font-weight: bold; font-size: 14px; margin-bottom: 10px;">
+        <div style="text-align: center; font-weight: bold; font-size: 14.5px; margin-bottom: 12px;">
           ผลการตรวจสอบการคำนวณค่า ESCALATION FACTOR (K)
         </div>
 
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 12.5px;">
+        <!-- Top Project Metadata -->
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 10px; font-size: 12.5px; line-height: 1.4;">
           <tr>
-            <td style="width: 30%; padding: 2px 0; vertical-align: top;">ชื่องาน / โครงการ</td>
-            <td style="width: 70%; padding: 2px 0; vertical-align: top;">${escapeHtml(p.projectName)}</td>
+            <td style="width: 19%; padding: 1.5px 0; vertical-align: top; font-weight: bold;">สัญญาที่</td>
+            <td style="width: 81%; padding: 1.5px 0; vertical-align: top; font-weight: bold;">${escapeHtml(p.contractNo)}</td>
           </tr>
           <tr>
-            <td style="padding: 2px 0; vertical-align: top;">ทางหลวงหมายเลข</td>
-            <td style="padding: 2px 0; vertical-align: top;">${escapeHtml(p.highwayNo)} &nbsp;&nbsp; ระหว่าง &nbsp; ${escapeHtml(p.kmRange)}</td>
+            <td style="padding: 1.5px 0; vertical-align: top; font-weight: bold;">งาน</td>
+            <td style="padding: 1.5px 0; vertical-align: top;">${escapeHtml(p.projectName)}</td>
           </tr>
           <tr>
-            <td style="padding: 2px 0; vertical-align: top;">เลขที่สัญญา</td>
-            <td style="padding: 2px 0; vertical-align: top;">${escapeHtml(p.contractNo)} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; ค่างานทั้งสัญญา &nbsp;&nbsp;&nbsp; ${fmtMoney(p.contractAmount)} &nbsp; บาท</td>
+            <td style="padding: 1.5px 0; vertical-align: top; font-weight: bold;">ทางหลวงหมายเลข</td>
+            <td style="padding: 1.5px 0; vertical-align: top;">${escapeHtml(p.highwayNo)}</td>
           </tr>
           <tr>
-            <td style="padding: 2px 0; vertical-align: top;">ชื่อผู้รับจ้าง</td>
-            <td style="padding: 2px 0; vertical-align: top;">${escapeHtml(p.contractor)}</td>
-          </tr>
-          <tr>
-            <td style="padding: 2px 0; vertical-align: top;">วันที่เปิดซองประกวดราคา</td>
-            <td style="padding: 2px 0; vertical-align: top;">${escapeHtml(p.bidOpenDate)}</td>
-          </tr>
-          ${isStdPriceMode ? `
-          <tr>
-            <td style="padding: 2px 0; vertical-align: top;">วันที่ลงนามในสัญญา</td>
-            <td style="padding: 2px 0; vertical-align: top;">${escapeHtml(p.contractSignDate || '-')} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; วันที่เห็นชอบราคากลาง &nbsp;&nbsp; ${escapeHtml(p.stdPriceApproveDate || '-')}</td>
-          </tr>` : ''}
-          <tr>
-            <td style="padding: 2px 0; vertical-align: top;">ส่งมอบงานครั้งที่</td>
-            <td style="padding: 2px 0; vertical-align: top;">${escapeHtml(inst.periodNo)} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; วันที่ &nbsp; ${escapeHtml(inst.deliveryDate)}</td>
+            <td style="padding: 1.5px 0; vertical-align: top; font-weight: bold;">ระหว่าง กม.</td>
+            <td style="padding: 1.5px 0; vertical-align: top;">${escapeHtml(p.kmRange)}</td>
           </tr>
         </table>
 
-        <!-- Table 1: Price Index Comparison -->
-        <table class="official-table" style="margin-bottom: 10px; font-size: 12px;">
+        <!-- Middle Split Section: Left Info + Right Contract Dates Box -->
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 12.5px;">
+          <tr>
+            <td style="width: 58%; vertical-align: top; padding-right: 12px;">
+              <table style="width: 100%; border-collapse: collapse; line-height: 1.55;">
+                <tr>
+                  <td style="width: 34%; font-weight: bold; padding: 1.5px 0; vertical-align: top;">เปิดซอง</td>
+                  <td style="width: 4%; padding: 1.5px 0; vertical-align: top;">:</td>
+                  <td style="width: 62%; padding: 1.5px 0; vertical-align: top;">${escapeHtml(p.bidOpenDate)}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight: bold; padding: 1.5px 0; vertical-align: top;">วันที่ส่งงาน</td>
+                  <td style="padding: 1.5px 0; vertical-align: top;">:</td>
+                  <td style="padding: 1.5px 0; vertical-align: top;">${escapeHtml(inst.deliveryDate)}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight: bold; padding: 1.5px 0; vertical-align: top;">ส่งงานครั้งที่/งวดที่</td>
+                  <td style="padding: 1.5px 0; vertical-align: top;">:</td>
+                  <td style="padding: 1.5px 0; vertical-align: top;">${escapeHtml(inst.periodNo)}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight: bold; padding: 1.5px 0; vertical-align: top;">ผู้รับจ้าง</td>
+                  <td style="padding: 1.5px 0; vertical-align: top;">:</td>
+                  <td style="padding: 1.5px 0; vertical-align: top; font-weight: bold;">${escapeHtml(p.contractor)}</td>
+                </tr>
+                ${isStdPriceMode ? `
+                <tr>
+                  <td style="font-weight: bold; padding: 1.5px 0; vertical-align: top;">เห็นชอบราคากลาง</td>
+                  <td style="padding: 1.5px 0; vertical-align: top;">:</td>
+                  <td style="padding: 1.5px 0; vertical-align: top;">${escapeHtml(p.stdPriceApproveDate || '-')}</td>
+                </tr>` : ''}
+              </table>
+            </td>
+            <td style="width: 42%; vertical-align: top;">
+              <table class="official-table" style="font-size: 12px;">
+                <tr>
+                  <td style="width: 54%; font-weight: bold; text-align: left; padding: 3px 8px;">เปิดเคาะราคา</td>
+                  <td style="width: 46%; text-align: center; padding: 3px 8px;">${escapeHtml(p.bidAuctionDate)}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight: bold; text-align: left; padding: 3px 8px;">เริ่มสัญญา</td>
+                  <td style="text-align: center; padding: 3px 8px;">${escapeHtml(p.startDate)}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight: bold; text-align: left; padding: 3px 8px;">สัญญาสิ้นสุด (เดิม)</td>
+                  <td style="text-align: center; padding: 3px 8px;">${escapeHtml(p.endDateOrig)}</td>
+                </tr>
+                <tr>
+                  <td style="font-weight: bold; text-align: left; padding: 3px 8px;">สัญญาสิ้นสุด (ใหม่)</td>
+                  <td style="text-align: center; padding: 3px 8px;">${escapeHtml(p.endDateNew)}</td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+        </table>
+
+        <!-- Price Index Comparison Table -->
+        <table class="official-table" style="margin-bottom: 12px; font-size: 12px;">
           <thead>
             <tr>
-              <th style="width: 31%;">${baseIndexHeaderTitle}</th>
-              <th style="width: 13%;">ดัชนีวันที่</th>
-              <th style="width: 8%;">M</th>
-              <th style="width: 8%;">S</th>
-              <th style="width: 8%;">C</th>
-              <th style="width: 8%;">I</th>
-              <th style="width: 8%;">F</th>
-              <th style="width: 8%;">A</th>
-              <th style="width: 8%;">E</th>
+              <th style="width: 14%; background-color: #ffffff;"></th>
+              <th style="width: 16%; background-color: #ffffff; font-weight: bold;">ดัชนีวันที่</th>
+              <th style="width: 10%; background-color: #ffffff; font-weight: bold;">M</th>
+              <th style="width: 10%; background-color: #ffffff; font-weight: bold;">S</th>
+              <th style="width: 10%; background-color: #ffffff; font-weight: bold;">C</th>
+              <th style="width: 10%; background-color: #ffffff; font-weight: bold;">I</th>
+              <th style="width: 10%; background-color: #ffffff; font-weight: bold;">F</th>
+              <th style="width: 10%; background-color: #ffffff; font-weight: bold;">A</th>
+              <th style="width: 10%; background-color: #ffffff; font-weight: bold;">E</th>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <td style="text-align: left;">${baseIndexHeaderTitle}</td>
+              <td style="text-align: center; font-weight: bold;" title="${baseIndexHeaderTitle}">เริ่มต้น</td>
               <td style="text-align: center;">${escapeHtml(startIdx.dateLabel)}</td>
-              ${keys.map(k => `<td style="text-align: center;">${startIdx[k].toFixed(2)}</td>`).join('')}
+              ${keys.map(k => `<td style="text-align: right; padding-right: 8px;">${startIdx[k].toFixed(2)}</td>`).join('')}
             </tr>
             <tr>
-              <td style="text-align: left;">ดัชนีราคา ณ เดือนส่งมอบงาน</td>
+              <td style="text-align: center; font-weight: bold;">สิ้นสุด</td>
               <td style="text-align: center;">${escapeHtml(endIdx.dateLabel)}</td>
-              ${keys.map(k => `<td style="text-align: center;">${endIdx[k].toFixed(2)}</td>`).join('')}
+              ${keys.map(k => `<td style="text-align: right; padding-right: 8px;">${endIdx[k].toFixed(2)}</td>`).join('')}
             </tr>
             ${isLate ? `
             <tr>
-              <td style="text-align: left;">ดัชนีราคา ณ เดือนครบกำหนดสัญญา</td>
+              <td style="text-align: center; font-weight: bold;">ครบกำหนด</td>
               <td style="text-align: center;">${escapeHtml(contractEndIdx.dateLabel)}</td>
-              ${keys.map(k => `<td style="text-align: center;">${contractEndIdx[k].toFixed(2)}</td>`).join('')}
+              ${keys.map(k => `<td style="text-align: right; padding-right: 8px;">${contractEndIdx[k].toFixed(2)}</td>`).join('')}
             </tr>
             ` : ''}
             <tr>
-              <td style="text-align: center; line-height: 1.15;">
-                <div>ดัชนีเดือนส่งมอบงาน</div>
-                <div style="border-top: 1px solid #000; display: inline-block; padding: 0 6px;">${ratioBaseSubLabel}</div>
-              </td>
-              <td style="text-align: center; line-height: 1.15;">
-                <div>${escapeHtml(endIdx.dateLabel)}</div>
-                <div style="border-top: 1px solid #000; display: inline-block; padding: 0 6px;">${escapeHtml(startIdx.dateLabel)}</div>
-              </td>
-              ${keys.map(k => `<td style="text-align: center;">${ratios[k].toFixed(3)}</td>`).join('')}
+              <td style="text-align: center; font-weight: bold;">min</td>
+              <td style="text-align: center;"></td>
+              ${keys.map(k => `<td style="text-align: right; padding-right: 8px; font-weight: bold;">${ratios[k].toFixed(3)}</td>`).join('')}
             </tr>
           </tbody>
         </table>
 
-        <!-- Table 2: K Formula Evaluations -->
-        <table class="official-table" style="font-size: 11.5px;">
-          <thead>
-            <tr>
-              <th style="width: 6%;">ลำดับ</th>
-              <th style="width: 56%;">รายการ</th>
-              <th style="width: 11%;">ค่า K<br>ที่คำนวณได้</th>
-              <th style="width: 11%;">ส่วนต่างที่เกิน<br>± ${thresholdPct}%</th>
-              <th style="width: 16%;">หมายเหตุ</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${formulaRowsHtml}
-          </tbody>
-        </table>
-        ${reliefRemarks.length > 0 ? `
-        <div style="margin-top: 8px; font-size: 11px; line-height: 1.4;">
-          ${reliefRemarks.map(r => `<div>${r}</div>`).join('')}
-        </div>` : ''}
+        <!-- Borderless K Formula List -->
+        <div style="font-size: 11.5px;">
+          ${formulaRowsHtml}
+        </div>
       `;
     }
 
     // =========================================================================
-    // 10. TAB 5: DOCUMENT 2 RENDERER (A4 LANDSCAPE - ตารางคำนวณเงินเพิ่มหรือลด)
+    // 10. TAB 5: DOCUMENT 2 RENDERER (A4 LANDSCAPE - ตารางคำนวณเงินเพิ่ม/ลด)
     // =========================================================================
     function renderDoc2() {
       syncDocInstallmentSelectors();
@@ -4527,161 +4634,147 @@
       syncActiveInstallmentPointers();
 
       const p = appState.project;
-      const thresholdPct = Math.round((parseFloat(p.kThreshold) || 0.04) * 100);
+      const { startIdx, endIdx, contractEndIdx } = getSelectedIndices();
+      const calc = computeInstallmentCalculations(inst.id);
+      const isLate = p.deliveryStatus === 'late';
       const isStdPriceMode = p.baseIndexMode === 'std_price_approve';
-      const { computedGroups, prevDeliveredAmt, totalContractAmt, totalDeliveredAmt, totalUnderrun17Amt, totalEscalationAmt } = computeInstallmentCalculations(inst.id);
+      const thresholdPct = Math.round((parseFloat(p.kThreshold) || 0.04) * 100);
 
-      const groupRowsHtml = computedGroups.map(grp => {
+      const groupRowsHtml = calc.computedGroups.map(grp => {
+        const groupHeaderTitle = grp.isNonK
+          ? escapeHtml(grp.title)
+          : `${escapeHtml(grp.formulaCode)} : ${escapeHtml(grp.title)}`;
+
         const itemsHtml = grp.items.map(item => {
-          const kDisplay = grp.isNonK ? '1.000' : item.kVal.toFixed(3);
-          const diffDisplay = grp.isNonK ? '0.000' : item.diff.toFixed(3);
-          const escDisplay = grp.isNonK ? '0.00' : fmtMoney(item.itemEscalationAmt);
-          const remarkText = item.underrun17Amt > 0
-            ? `รวมชดเชย Underrun 17% = ${fmtMoney(item.underrun17Amt)} บ. (ไม่คิด K)`
-            : (item.adjustmentType === 'OVERRUN_90'
-              ? 'Overrun >125%-150% (ส่วนเกินจ่าย 90%)'
-              : (item.adjustmentType === 'OVERRUN_83' ? 'Overrun >150% (ส่วนเกินจ่าย 83%)' : ''));
+          const noteHtml = item.adjustmentBadge
+            ? `<div style="font-size: 9px; color: #7c2d12; font-weight: 600;">* ${escapeHtml(item.adjustmentBadge)}</div>`
+            : '';
+          const kFormulaDisplay = grp.isNonK ? '-' : escapeHtml(grp.formulaCode);
+          const kValDisplay = grp.isNonK ? '1.000' : grp.kVal.toFixed(3);
+          const diffDisplay = grp.isNonK ? '0.000' : grp.diff.toFixed(3);
 
           return `
             <tr>
               <td style="text-align: center;">${escapeHtml(item.seq)}</td>
-              <td style="text-align: left;">${escapeHtml(item.name)}</td>
+              <td style="text-align: left;">
+                <div>${escapeHtml(item.name)}</div>
+                ${noteHtml}
+              </td>
               <td style="text-align: right;">${fmtContractQty(item.qtyContract)}</td>
               <td style="text-align: center;">${escapeHtml(item.unit)}</td>
               <td style="text-align: right;">${fmtMoney(item.unitPrice)}</td>
               <td style="text-align: right;">${fmtMoney(item.itemContractAmt)}</td>
               <td style="text-align: right;">${fmtQty(item.qtyDelivered)}</td>
               <td style="text-align: right;">${fmtMoney(item.itemDeliveredAmt)}</td>
-              <td style="text-align: center;">${kDisplay}</td>
-              <td style="text-align: center;">${diffDisplay}</td>
-              <td style="text-align: right;">${escDisplay}</td>
-              <td style="text-align: left; font-size: 9.5px;">${remarkText}</td>
+              <td style="text-align: right;">${fmtMoney(item.itemKEligibleAmt)}</td>
+              <td style="text-align: center;">${kFormulaDisplay}</td>
+              <td style="text-align: right;">${kValDisplay}</td>
+              <td style="text-align: right;">${diffDisplay}</td>
+              <td style="text-align: right; font-weight: ${item.itemEscalationAmt !== 0 ? 'bold' : 'normal'};">${fmtMoney(item.itemEscalationAmt)}</td>
             </tr>
           `;
         }).join('');
 
         return `
           <tr>
-            <td></td>
-            <td style="text-align: left; font-weight: bold;">${escapeHtml(grp.title)}</td>
-            <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+            <td colspan="13" style="text-align: left; font-weight: bold; background-color: #f1f5f9;">
+              ${groupHeaderTitle}
+            </td>
           </tr>
           ${itemsHtml}
-          <tr style="font-weight: bold;">
-            <td></td>
-            <td style="text-align: center;">${escapeHtml(grp.summaryTitle)}</td>
-            <td></td>
-            <td></td>
-            <td></td>
+          <tr style="font-weight: bold; background-color: #f8fafc;">
+            <td colspan="5" style="text-align: right;">${escapeHtml(grp.summaryTitle)}</td>
             <td style="text-align: right;">${fmtMoney(grp.grpContractAmt)}</td>
             <td></td>
             <td style="text-align: right;">${fmtMoney(grp.grpDeliveredAmt)}</td>
-            <td></td>
-            <td></td>
+            <td style="text-align: right;">${fmtMoney(grp.grpKEligibleAmt)}</td>
+            <td style="text-align: center;">${grp.isNonK ? '-' : escapeHtml(grp.formulaCode)}</td>
+            <td style="text-align: right;">${grp.isNonK ? '1.000' : grp.kVal.toFixed(3)}</td>
+            <td style="text-align: right;">${grp.isNonK ? '0.000' : grp.diff.toFixed(3)}</td>
             <td style="text-align: right;">${fmtMoney(grp.grpEscalationAmt)}</td>
-            <td></td>
           </tr>
         `;
       }).join('');
 
       document.getElementById('doc2-render-area').innerHTML = `
-        <div style="text-align: center; font-weight: bold; font-size: 13px; margin-bottom: 6px; line-height: 1.3;">
-          <div>การคำนวณเงินเพิ่มหรือลด ค่างานก่อสร้างตามสัญญาแบบปรับได้ ( K )</div>
-          <div>${escapeHtml(p.department)}</div>
+        <div style="text-align: center; font-weight: bold; font-size: 13.5px; margin-bottom: 2px;">
+          การคำนวณเงินเพิ่มหรือลด ค่างานก่อสร้างตามสัญญาแบบปรับได้ (K)
+        </div>
+        <div style="text-align: center; font-weight: bold; font-size: 12px; margin-bottom: 8px;">
+          ${escapeHtml(p.department)}
         </div>
 
-        <!-- Metadata Header Block matching official form -->
-        <table style="width: 100%; border-collapse: collapse; margin-bottom: 6px; font-size: 11px;">
+        <!-- Project & Installment Metadata -->
+        <table style="width: 100%; border-collapse: collapse; margin-bottom: 8px; font-size: 10.5px; line-height: 1.35;">
           <tr>
-            <td style="width: 55%; vertical-align: top; padding: 1px 4px;">
-              <strong>ชื่องาน</strong> &nbsp; ${escapeHtml(p.projectName)}
-            </td>
-            <td style="width: 45%; vertical-align: top; padding: 1px 4px;">
-              <div><strong>สัญญาเลขที่</strong> &nbsp; ${escapeHtml(p.contractNo)} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <strong>ค่างานตามสัญญา</strong> &nbsp; ${fmtMoney(p.contractAmount)} &nbsp; บาท</div>
-            </td>
+            <td style="width: 12%; font-weight: bold; vertical-align: top;">สัญญาเลขที่ :</td>
+            <td style="width: 44%; vertical-align: top; font-weight: bold;">${escapeHtml(p.contractNo)}</td>
+            <td style="width: 18%; font-weight: bold; vertical-align: top;">ค่างานทั้งสัญญา :</td>
+            <td style="width: 26%; vertical-align: top; font-weight: bold;">${fmtMoney(p.contractAmount)} บาท</td>
           </tr>
           <tr>
-            <td style="vertical-align: top; padding: 1px 4px;">
-              <strong>ทางหลวงหมายเลข</strong> &nbsp; ${escapeHtml(p.highwayNo)}
-            </td>
-            <td style="vertical-align: top; padding: 1px 4px;">
-              <strong>วันที่เริ่มสัญญา</strong> &nbsp; ${escapeHtml(p.startDate)} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <strong>ส่งมอบงานครั้งที่</strong> &nbsp; ${escapeHtml(inst.periodNo)}
-            </td>
+            <td style="font-weight: bold; vertical-align: top;">งาน :</td>
+            <td style="vertical-align: top; padding-right: 10px;">${escapeHtml(p.projectName)}</td>
+            <td style="font-weight: bold; vertical-align: top;">${isStdPriceMode ? 'เห็นชอบราคากลาง :' : 'เปิดซอง / เคาะราคา :'}</td>
+            <td style="vertical-align: top;">${isStdPriceMode ? escapeHtml(p.stdPriceApproveDate || '-') : `${escapeHtml(p.bidOpenDate)} (${escapeHtml(p.bidAuctionDate)})`}</td>
           </tr>
           <tr>
-            <td style="vertical-align: top; padding: 1px 4px;">
-              <strong>ระหว่าง กม.</strong> &nbsp; ${escapeHtml(p.kmRange)}
-            </td>
-            <td style="vertical-align: top; padding: 1px 4px;">
-              <strong>สัญญาสิ้นสุด</strong> &nbsp;&nbsp;&nbsp; ${escapeHtml(p.endDateOrig)} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <strong>วันที่</strong> &nbsp; ${escapeHtml(inst.deliveryDate)}
-            </td>
+            <td style="font-weight: bold; vertical-align: top;">สายทาง :</td>
+            <td style="vertical-align: top;">ทางหลวงหมายเลข ${escapeHtml(p.highwayNo)} ระหว่าง ${escapeHtml(p.kmRange)}</td>
+            <td style="font-weight: bold; vertical-align: top;">ส่งมอบงานงวดที่ :</td>
+            <td style="vertical-align: top; font-weight: bold;">${escapeHtml(inst.periodNo)} (วันที่ ${escapeHtml(inst.deliveryDate)})</td>
           </tr>
           <tr>
-            <td style="vertical-align: top; padding: 1px 4px;">
-              <strong>ชื่อผู้รับจ้าง</strong> &nbsp; ${escapeHtml(p.contractor)}
-            </td>
-            <td style="vertical-align: top; padding: 1px 4px;">
-              <strong>สัญญาสิ้นสุด</strong> &nbsp;&nbsp;&nbsp; ${escapeHtml(p.endDateNew)} &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <strong>ผู้รับจ้างขอเงินชดเชยวันที่</strong> &nbsp; ${escapeHtml(p.claimDate)}
-            </td>
-          </tr>
-          <tr>
-            <td style="vertical-align: top; padding: 1px 4px;">
-              <strong>วันที่เปิดเคาะราคา</strong> &nbsp; ${escapeHtml(p.bidAuctionDate)}${isStdPriceMode ? ` &nbsp;&nbsp; <strong>ลงนามสัญญา</strong> &nbsp; ${escapeHtml(p.contractSignDate || '-')} &nbsp;&nbsp; <strong>เห็นชอบราคากลาง</strong> &nbsp; ${escapeHtml(p.stdPriceApproveDate || '-')}` : ''}
-            </td>
-            <td style="vertical-align: top; padding: 1px 4px;">
-              <strong>ค่างานที่ส่งมอบก่อนครั้งนี้</strong> &nbsp; ${fmtMoney(prevDeliveredAmt)} &nbsp; บาท
-            </td>
+            <td style="font-weight: bold; vertical-align: top;">ผู้รับจ้าง :</td>
+            <td style="vertical-align: top; font-weight: bold;">${escapeHtml(p.contractor)}</td>
+            <td style="font-weight: bold; vertical-align: top;">ดัชนีเปรียบเทียบ :</td>
+            <td style="vertical-align: top;">${escapeHtml(startIdx.dateLabel)} / ${escapeHtml(endIdx.dateLabel)}${isLate ? ` (ครบกำหนด ${escapeHtml(contractEndIdx.dateLabel)})` : ''} | เกณฑ์หัก ±${thresholdPct}%</td>
           </tr>
         </table>
 
-        <!-- 12-Column Official Calculation Table -->
+        <!-- Main BOQ Escalation Calculation Table -->
         <table class="official-table" style="font-size: 10px;">
           <thead>
             <tr>
               <th rowspan="2" style="width: 3.5%;">ลำดับ</th>
-              <th rowspan="2" style="width: 24.5%;">รายการ</th>
-              <th colspan="4">ค่างานตามสัญญา</th>
-              <th colspan="2">ค่างานที่ส่งมอบครั้งนี้</th>
-              <th rowspan="2" style="width: 5.5%;">ค่า K<br>ที่คำนวณได้</th>
-              <th rowspan="2" style="width: 5.5%;">ส่วนต่างที่<br>เกิน ±${thresholdPct}%</th>
-              <th rowspan="2" style="width: 8.5%;">เงินเพิ่ม/ลด<br>ค่างานก่อสร้าง<br>(บาท)</th>
-              <th rowspan="2" style="width: 8%;">หมายเหตุ</th>
+              <th rowspan="2" style="width: 25.5%;">รายการ</th>
+              <th colspan="4">ตามสัญญา (B.O.Q.)</th>
+              <th colspan="3">งานที่ส่งมอบงวดที่ ${escapeHtml(inst.periodNo)}</th>
+              <th colspan="4">การคำนวณเงินเพิ่ม / ลด (ค่า K)</th>
             </tr>
             <tr>
               <th style="width: 6.5%;">ปริมาณงาน</th>
               <th style="width: 4.5%;">หน่วย</th>
               <th style="width: 7%;">ราคา/หน่วย<br>(บาท)</th>
               <th style="width: 8.5%;">จำนวนเงิน<br>(บาท)</th>
-              <th style="width: 6.5%;">ปริมาณงาน</th>
-              <th style="width: 8.5%;">จำนวนเงิน<br>(บาท)</th>
+              <th style="width: 6.5%;">ปริมาณงาน<br>งวดนี้</th>
+              <th style="width: 8.5%;">ค่างานส่งมอบ<br>งวดนี้ (บาท)</th>
+              <th style="width: 8.5%;">ค่างานที่คิด<br>ค่า K (บาท)</th>
+              <th style="width: 4.5%;">สูตร<br>ค่า K</th>
+              <th style="width: 4.5%;">ค่า K</th>
+              <th style="width: 4.5%;">ส่วนต่าง<br>ค่า K</th>
+              <th style="width: 7.5%;">เงินเพิ่ม/ลด<br>(บาท)</th>
             </tr>
           </thead>
           <tbody>
             ${groupRowsHtml}
-            <tr style="font-weight: bold; background-color: #f8fafc;">
-              <td colspan="2" style="text-align: center; padding: 5px;">รวมเงินทั้งสิ้น</td>
-              <td></td>
-              <td></td>
-              <td></td>
-              <td style="text-align: right; padding: 5px;">${fmtMoney(totalContractAmt)}</td>
-              <td></td>
-              <td style="text-align: right; padding: 5px;">${fmtMoney(totalDeliveredAmt)}</td>
-              <td></td>
-              <td></td>
-              <td style="text-align: right; padding: 5px;">${fmtMoney(totalEscalationAmt)}</td>
-              <td></td>
-            </tr>
           </tbody>
+          <tfoot>
+            <tr style="font-weight: bold; background-color: #e2e8f0;">
+              <td colspan="5" style="text-align: right;">รวมทั้งสิ้น</td>
+              <td style="text-align: right;">${fmtMoney(calc.totalContractAmt)}</td>
+              <td></td>
+              <td style="text-align: right;">${fmtMoney(calc.totalDeliveredAmt)}</td>
+              <td style="text-align: right;">${fmtMoney(calc.totalKEligibleAmt)}</td>
+              <td colspan="3"></td>
+              <td style="text-align: right;">${fmtMoney(calc.totalEscalationAmt)}</td>
+            </tr>
+          </tfoot>
         </table>
 
-        <!-- Footer Notes & Signatories -->
-        <div class="avoid-break" style="margin-top: 10px; font-size: 10.5px;">
-          <div>หมายเหตุ &nbsp;&nbsp; 1. กรณีสัญญาแบบปรับราคาได้ (ค่า K) เป็นลบ ส่วนราชการต้องเรียกเงินคืนจากผู้รับจ้าง</div>
-          ${totalUnderrun17Amt > 0 ? `<div style="padding-left: 48px;">2. ค่างานชดเชยกรณี Underrun 17% ตามสัญญาข้อ ๔.๓ จำนวน ${fmtMoney(totalUnderrun17Amt)} บาท ไม่นำมารวมคำนวณค่า K</div>` : ''}
-          ${thresholdPct === 2 ? `<div style="padding-left: 48px;">${totalUnderrun17Amt > 0 ? '3' : '2'}. ผ่อนผันหักส่วนต่างค่า K ในอัตรา ±2% ตามมติคณะรัฐมนตรีเมื่อวันที่ 19 พฤษภาคม 2569 (นร 0505/ว 220)</div>` : ''}
-          ${isStdPriceMode ? `<div style="padding-left: 48px;">${(totalUnderrun17Amt > 0 ? 1 : 0) + (thresholdPct === 2 ? 1 : 0) + 2}. ใช้ดัชนีราคา ณ เดือนให้ความเห็นชอบราคากลาง (${escapeHtml(p.stdPriceApproveDate || '-')}) แทนเดือนเปิดซอง ตามมติ ครม. 19 พ.ค. 2569 ข้อ 2.2</div>` : ''}
-
-          <table style="width: 100%; border-collapse: collapse; margin-top: 18px; text-align: center;">
+        <!-- Signatories -->
+        <div class="avoid-break" style="margin-top: 18px; font-size: 10.5px;">
+          <table style="width: 100%; border-collapse: collapse; margin-top: 12px; text-align: center;">
             <tr>
               <td style="width: 50%; vertical-align: top;">
                 <div>ผู้คำนวณ &nbsp;&nbsp; ลงชื่อ....................................................................</div>
@@ -4700,15 +4793,24 @@
     }
 
     // =========================================================================
-    // 11. PRINT & JSON EXPORT/IMPORT UTILITIES
+    // 11. PRINT & JSON IMPORT/EXPORT HANDLERS
     // =========================================================================
     function printDocument(orientation) {
-      const styleTag = document.getElementById('dynamic-page-style');
+      const pageStyle = document.getElementById('dynamic-page-style');
       if (orientation === 'landscape') {
-        styleTag.innerHTML = `@page { size: A4 landscape; margin: 7mm 8mm; }`;
+        if (activeTab !== 5) switchTab(5);
+        else renderDoc2();
+        if (pageStyle) {
+          pageStyle.textContent = `@page { size: A4 landscape; margin: 8mm 10mm; }`;
+        }
       } else {
-        styleTag.innerHTML = `@page { size: A4 portrait; margin: 10mm 12mm; }`;
+        if (activeTab !== 4) switchTab(4);
+        else renderDoc1();
+        if (pageStyle) {
+          pageStyle.textContent = `@page { size: A4 portrait; margin: 10mm 12mm; }`;
+        }
       }
+
       setTimeout(() => {
         window.print();
       }, 80);
@@ -4792,6 +4894,7 @@
               kmRange: '',
               contractor: '',
               contractAmount: 0,
+              manualTotalContractAmt: null,
               bidOpenDate: '',
               bidOpenDateISO: '',
               bidAuctionDate: '',
@@ -4863,7 +4966,7 @@
     window.addEventListener('DOMContentLoaded', () => {
       loadState();
       syncIndexDateLabel();
-      switchTab(1);
+      switchTab(4);
     });
   </script>
 </body>
